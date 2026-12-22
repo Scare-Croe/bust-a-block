@@ -16,3 +16,6 @@ create table if not exists public.dz_meta (
 alter table public.dz_players enable row level security;
 alter table public.dz_meta enable row level security;
 revoke all on public.dz_players, public.dz_meta from anon, authenticated;
+-- If the project was created with "Grant API access to new tables automatically" OFF, the function's role needs this:
+grant usage on schema public to service_role;
+grant all on public.dz_players, public.dz_meta to service_role;

@@ -2436,7 +2436,7 @@ html body button[data-compact]::after {
    reports itself as always visible, and a Web Worker clock keeps the simulation and the music scheduler running even when the
    browser stops animation frames or throttles timers (window covered by another window, minimized, or another tab). */
 (function () {
-  if (window.DZBridge || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "")) return;
+  if (window.DZBridge || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || "") || (navigator.maxTouchPoints || 0) > 0 || (window.matchMedia && matchMedia("(pointer:coarse)").matches)) return;
   try {
     Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
     Object.defineProperty(document, "visibilityState", {
@@ -3118,9 +3118,9 @@ const DZ = (() => {
       mk("b", null, "WEAPON MASTERY"),
       mk("span", null, mastery.disabled ? "Reach 500m to unlock" : "Fresh single weapon career"),
     );
-    const settings = mk("button", "dzSettings", "☰ MENU · Audio settings");
+    const settings = mk("button", "dzSettings", "⏸ PAUSE · Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.1.3");
+    const ver = mk("div", null, "Version V1.2.0");
     ver.id = "dzVersion";
     ver.style.cssText = "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
     hero.style.position = "relative";
@@ -3141,7 +3141,7 @@ const DZ = (() => {
       mk(
         "div",
         "dzFoot",
-        "Progress autosaves every 2 seconds. Tap ☰ MENU in game to come back here. Each career has its own save.",
+        "Progress autosaves every 2 seconds. Tap ⏸ PAUSE in game to come back here. Each career has its own save.",
       ),
     );
   }
@@ -3159,7 +3159,7 @@ const DZ = (() => {
   D.show = show;
   D.hide = hide;
   D.mountMenu = (parent) => {
-    const b = mk("button", null, "☰ MENU");
+    const b = mk("button", null, "⏸ PAUSE");
     b.id = "menuBtn";
     b.onclick = () => {
       if (window.save) save();
@@ -5572,7 +5572,7 @@ function update() {
   $("auto").disabled = s.dead;
   $("salvage").textContent =
     s.hardState === "finished"
-      ? "Final score saved. Open Records or MENU to start an Endless career."
+      ? "Final score saved. Open Records or PAUSE to start an Endless career."
       : "Reactor recharged at departure. Refit your mining rig below, then descend toward the planetary core.";
   $("over").disabled = s.dead || !unlocked(5) || over > 0 || s.energy <= abilityCost(18);
   $("over").textContent = !unlocked(5)
@@ -7767,13 +7767,14 @@ function loop(t) {
   let d = t - wall;
   acc += Math.min(100, d);
   wall = t;
-  if (document.hidden || v16Away || !menu16.hidden || (DZ.open && !s.introPending)) acc = 0;
+  if (document.hidden || v16Away || !menu16.hidden || window.dzHold || (DZ.open && !s.introPending)) acc = 0;
   else DZ.perf(d);
-  if (acc > 1000 / 30) acc = 1000 / 30;
-  while (acc >= 1000 / 60) {
-    sim += 1000 / 60;
+  const STEP = window.dzSaver ? 1000 / 30 : 1000 / 60;
+  if (acc > STEP * 2) acc = STEP * 2;
+  while (acc >= STEP - 1.5) {
+    sim += STEP;
     frame(sim);
-    acc -= 1000 / 60;
+    acc = Math.max(0, acc - STEP);
   }
   requestAnimationFrame(loop);
 }
@@ -45555,7 +45556,7 @@ html.sk23.pageShop body #engineeringScroll {
     }, 500);
     setInterval(() => {
       try {
-        if (gate) return;
+        if (gate || midDive()) return;
         noteTotals();
         if (joined() && !cfg.registered) register();
         else push();
@@ -45649,7 +45650,7 @@ html.sk23.pageShop body #engineeringScroll {
     {
       id: "boss",
       title: "Boss down, gun acquired",
-      text: "Every 5 metres something large objects to your presence. This one unlocked Multi-shot, and it starts OFF: open the MENU and pick Toggle Multi Shot. Later bosses unlock more weapons, and a few also need a rare find from the rock.",
+      text: "Every 5 metres something large objects to your presence. This one unlocked Multi-shot, and it starts OFF: tap PAUSE and pick Toggle Multi Shot. Later bosses unlock more weapons, and a few also need a rare find from the rock.",
       when: () => (inShop() || inDive()) && s.bosses >= 1,
       target: () => $("menuBtn"),
     },
@@ -46087,7 +46088,7 @@ html.sk23.pageShop body #engineeringScroll {
   const reach = () => Math.max(s.depth || 1, (s.bosses || 0) * 5, s.best || 0);
 
   const ACTS = {
-    1: "ACT 1 · THE PICKAXE",
+    1: "ACT 1 · THE CONTRACT",
     2: "ACT 2 · THE CONTRACT",
     3: "ACT 3 · THE FOREMAN'S TRAIL",
     4: "ACT 4 · THE MANTLE",
@@ -46214,12 +46215,12 @@ html.sk23.pageShop body #engineeringScroll {
     const tx = document.createElement("span");
     tx.textContent = b.text;
     const hint = document.createElement("i");
-    hint.textContent = "Tap to dismiss · saved in Menu → Dispatch log";
+    hint.textContent = "Tap to continue · saved in Pause → Dispatch log";
     card.append(sm, tx, hint);
     card.onclick = hide;
     cardBeat = b;
     document.body.appendChild(card);
-    timer = setTimeout(hide, 11000);
+    timer = 0;
     try { if (navigator.vibrate && !s.lowFx) navigator.vibrate(25); } catch (e) {}
   }
   function openLog() {
@@ -46283,6 +46284,7 @@ html.sk23.pageShop body #engineeringScroll {
         if (ok) {
           t.seen[b.id] = 1;
           try { save(); } catch (e) {}
+          if (window.dzQuiet && dzQuiet("dispatch")) continue;
           show(b);
           return;
         }
@@ -46364,7 +46366,7 @@ html.sk23.pageShop body #engineeringScroll {
     "#dzRecap{position:fixed;z-index:8997;left:50%;top:8px;transform:translateX(-50%);width:min(380px,calc(100vw - 20px));box-sizing:border-box;padding:8px 12px;border-radius:10px;background:#0f2a2c;border:1px solid #3a6f66;color:#e8fff7;font:700 12px/1.35 system-ui,sans-serif;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.6);pointer-events:none}" +
     "body.dzShopOn #dzDispatch{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}" +
     "@keyframes dzNudgeA{0%,100%{box-shadow:0 0 0 0 rgba(255,211,93,.9)}50%{box-shadow:0 0 0 7px rgba(255,211,93,0)}}" +
-    ".dzNudge{outline:2px solid #ffd35d!important;outline-offset:2px;animation:dzNudgeA 1.2s infinite;border-radius:8px}";
+    ".dzNudge{outline:2px solid #ffd35d!important;outline-offset:2px;animation:dzNudgeA 1.2s 5;border-radius:8px}";
   document.head.appendChild(st);
 
   const minUp = () => { try { return Math.min(cost(0), cost(1)); } catch (e) { return Infinity; } };
@@ -46378,7 +46380,7 @@ html.sk23.pageShop body #engineeringScroll {
       if (!vis($("workshop")) || s.hardState === "prep" || s.hardState === "finished") return null;
       return s.money >= minUp() ? { k: "buy", t: "Buy BASE POWER or PULSE RATE, then RETURN TO MINE." } : { k: "go", t: "Press RETURN TO MINE." };
     }
-    if (ex >= 1 && s.money >= minUp()) return { k: "spend", t: "Upgrade ready. Menu → Engineering workshop." };
+    if (ex >= 1 && s.money >= minUp()) return { k: "spend", t: "Upgrade ready. Pause → Engineering workshop." };
     if (ex <= 2) return { k: "aim", t: "Hold on the shaft to fire, drag to aim at a column. Rocks pay credits." };
     return null;
   }
@@ -46403,11 +46405,14 @@ html.sk23.pageShop body #engineeringScroll {
   setInterval(nowTick, 500);
 
   /* ---- spend nudge: pulse the Menu button when credits can buy something mid-dive ---- */
-  let nudged = null;
+  let nudged = null, nudgeArmed = true, nudgeUntil = 0;
   function nudgeTick() {
     try {
       const mb = $("menuBtn");
-      const on = !!mb && !s.dead && (s.expeditions || 0) >= 1 && s.money >= minUp() && !blocked() && !$("dzCoach");
+      const can = !!mb && !s.dead && (s.expeditions || 0) >= 1 && s.money >= minUp();
+      if (s.dead || !can) nudgeArmed = true;
+      if (can && nudgeArmed && !blocked() && !$("dzCoach") && !(window.dzQuiet && dzQuiet("nudge"))) { nudgeArmed = false; nudgeUntil = Date.now() + 6000; }
+      const on = Date.now() < nudgeUntil && can && !blocked();
       if (on && mb) { mb.classList.add("dzNudge"); nudged = mb; }
       else if (nudged) { nudged.classList.remove("dzNudge"); nudged = null; }
     } catch (e) {}
@@ -46489,6 +46494,105 @@ html.sk23.pageShop body #engineeringScroll {
     } catch (e) {}
   };
   setInterval(() => { try { if (recap && (!s.dead || homeOpen())) { recap.remove(); recap = null; } } catch (e) {} }, 500);
+})();
+</script>
+<script id="dz120">
+/* V1.2.0: pause menu, popup opt-outs, pause while a tip is up, battery saver, calmer pause button */
+(function(){
+  const $=(id)=>document.getElementById(id);
+  const coarse=!!(window.matchMedia&&matchMedia("(pointer:coarse)").matches)||(navigator.maxTouchPoints||0)>0;
+  const saverOn=()=>(typeof s!=="undefined"&&s&&s.saver!==undefined)?!!s.saver:coarse;
+  window.dzSaver=saverOn();
+  window.dzQuiet=(k)=>{try{return !!(s.quiet&&s.quiet[k]);}catch(e){return false;}};
+  const setQuiet=(k,v)=>{s.quiet=s.quiet||{};s.quiet[k]=!!v;try{save();}catch(e){}};
+  const css=document.createElement("style");
+  css.textContent=
+   "html body #androidHud #runControls #menuBtn#menuBtn{border-color:#3a6f66!important;color:#d9fff4!important;box-shadow:none!important;--c:#3a6f66}"+
+   "html body #androidHud #runControls #menuBtn#menuBtn.dzNudge{border-color:#ffd35d!important;box-shadow:0 0 14px rgba(255,211,93,.55)!important}"+
+   "#dzCoach .dzQ,#dzDispatch .dzQ{display:flex;align-items:center;gap:8px;margin:10px 14px 0;font:600 12px system-ui,sans-serif;color:#9fd8cc;cursor:pointer}"+
+   "#dzDispatch .dzQ{margin:8px 0 0}"+
+   "#dzCoach .dzQ input,#dzDispatch .dzQ input{width:20px;height:20px;accent-color:#ffd35d;flex:none}"+
+   "#v16menu .consoleTitle h2{letter-spacing:.2em}";
+  document.head.appendChild(css);
+
+  /* pause the sim while a tip or dispatch card is on screen */
+  setInterval(()=>{try{
+    const on=!!($("dzCoach")||$("dzDispatch"))&&!(typeof intro!=="undefined"&&intro)&&!s.dead;
+    if(on&&!window.dzHold){held=false;try{keys.clear();}catch(e){}}
+    window.dzHold=on;
+  }catch(e){}},120);
+
+  /* "don't show again" on tip and dispatch cards */
+  function addQuiet(card,label,onTick){
+    if(card.querySelector(".dzQ"))return;
+    const l=document.createElement("label");l.className="dzQ";
+    const cb=document.createElement("input");cb.type="checkbox";
+    l.append(cb,document.createTextNode(label));
+    l.addEventListener("click",(e)=>e.stopPropagation());
+    card.appendChild(l);
+    return cb;
+  }
+  new MutationObserver(()=>{try{
+    const t=$("dzCoach");
+    if(t&&!t.querySelector(".dzQ")){
+      const cb=addQuiet(t,"Don't show tips again");
+      const go=t.querySelector(".go");
+      if(go&&cb)go.addEventListener("click",()=>{if(cb.checked){s.tut=s.tut||{};s.tut.off=true;try{save();}catch(e){}}},true);
+    }
+    const d=$("dzDispatch");
+    if(d&&!d.querySelector(".dzQ")){
+      const cb=addQuiet(d,"Don't show dispatch messages again");
+      d.addEventListener("click",()=>{if(cb&&cb.checked)setQuiet("dispatch",true);},true);
+    }
+  }catch(e){}}).observe(document.body,{childList:true});
+
+  /* achievement popups: wait until the player is actually looking, and honour the opt-out */
+  const baseNotices=notices;
+  notices=function(){
+    try{
+      if(dzQuiet("ach")){nq.length=0;}
+      if(document.hidden||window.dzHold)return;
+    }catch(e){}
+    return baseNotices();
+  };
+
+  /* pause menu */
+  function rebuild(){
+    const m=$("v16menu");if(!m||m.dataset.dz120)return;
+    const list=m.querySelector(".menuList");if(!list)return;
+    m.dataset.dz120="1";
+    const ttl=m.querySelector(".consoleTitle");
+    if(ttl){const sm=ttl.querySelector("small"),h2=ttl.querySelector("h2");if(sm)sm.textContent="BUST-A-BLOCK / GAME PAUSED";if(h2)h2.textContent="PAUSED";}
+    const names={"01":"Game","02":"Controls","03":"Sound & display","04":"Run"};
+    for(const h3 of list.querySelectorAll("h3")){const k=h3.textContent.slice(0,2);if(names[k])h3.textContent=names[k];}
+    const all=[...m.querySelectorAll("button")];
+    const by=(p)=>all.find((b)=>b.textContent.startsWith(p));
+    const res=by("Resume excavation");if(res)res.textContent="▶  Resume";
+    const w=by("Engineering workshop");if(w)w.textContent="Workshop (upgrades)";
+    const ex=m.querySelector(".menuExit");if(ex)ex.textContent="Quit to main menu";
+    const host=list;
+    const grp=document.createElement("section");grp.className="consoleGroup";
+    const gh=document.createElement("h3");gh.textContent="Popups & power";grp.appendChild(gh);
+    const defs=[
+      ["Tutorial tips",()=>!(s.tut&&s.tut.off),(v)=>{s.tut=s.tut&&typeof s.tut==="object"?s.tut:{done:{},init:true,ver:2};s.tut.off=!v;}],
+      ["Dispatch messages",()=>!dzQuiet("dispatch"),(v)=>setQuiet("dispatch",!v)],
+      ["Achievement popups",()=>!dzQuiet("ach"),(v)=>setQuiet("ach",!v)],
+      ["Upgrade-ready glow",()=>!dzQuiet("nudge"),(v)=>setQuiet("nudge",!v)],
+      ["Battery saver (30 fps)",()=>saverOn(),(v)=>{s.saver=v;window.dzSaver=v;}],
+    ];
+    const paint=()=>{for(const [b,label,get] of btns){const on=get();b.textContent=label+": "+(on?"ON":"OFF");b.setAttribute("data-toggle20",on?"on":"off");}};
+    const btns=[];
+    for(const [label,get,set] of defs){
+      const b=document.createElement("button");b.style.setProperty("--rock","#52677c");b.style.setProperty("--edge","#a8d4e8");
+      b.onclick=()=>{set(!get());try{save();}catch(e){}paint();};
+      btns.push([b,label,get]);grp.appendChild(b);
+    }
+    paint();
+    const last=list.querySelector(".consoleGroup:last-of-type");
+    list.insertBefore(grp,last&&last.previousElementSibling?last:null);
+    new MutationObserver(paint).observe(m,{attributes:true,attributeFilter:["hidden"]});
+  }
+  setInterval(rebuild,500);
 })();
 </script>
 </body></html>

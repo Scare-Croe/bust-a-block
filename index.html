@@ -3120,7 +3120,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "☰ MENU · Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.4.0");
+    const ver = mk("div", null, "Version V1.5.0");
     ver.id = "dzVersion";
     ver.style.cssText = "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
     hero.style.position = "relative";
@@ -7240,7 +7240,8 @@ function resumeOffline() {
   }
   let before = { money: s.money, depth: s.depth, broken: s.broken, ores: [...(s.ores || [])] },
     left = elapsed,
-    steps = 0;
+    steps = 0,
+    t0 = performance.now();
   offlineCredits176 = 0;
   offlineBusy = true;
   try {
@@ -7252,7 +7253,8 @@ function resumeOffline() {
       !guardianPending() &&
       !s.finalPending &&
       !(finalEligible17() && s.depth >= 50000) &&
-      steps++ < 50000
+      steps++ < 400000 &&
+      performance.now() - t0 < 2500
     ) {
       let live = blocks.filter((b) => b.h > 0);
       if (!live.length) {
@@ -7331,7 +7333,7 @@ function resumeOffline() {
       .map((n, i) => n + " +" + ((s.ores?.[i] || 0) - (before.ores[i] || 0)))
       .filter((x) => !x.endsWith("+0"))
       .join(" · ") +
-    (steps >= 50000 ? " · Processing limit reached" : "");
+    ((steps >= 400000 || performance.now() - t0 >= 2500) && left > 1 && !s.dead ? " · Time limit for one catch-up reached" : "");
   report.hidden = false;
 }
 setupWorkshop();
@@ -7927,21 +7929,25 @@ document.body.append(notice);
 }
 let nq = [],
   nt = 0;
-function announce(t, k = "MILESTONE") {
-  nq.push([t, k]);
+function announce(t, k = "MILESTONE", x) {
+  let a = window.dzAch ? window.dzAch(t, k) : null;
+  if (a && a.skip) return;
+  if (a && x === undefined) x = a.text;
+  nq.push([t, k, x]);
 }
 function notices() {
   if (!notice.hidden && performance.now() > nt) notice.hidden = true;
   if (notice.hidden && nq.length && !(typeof DZ !== "undefined" && DZ.open) && !(typeof intro !== "undefined" && intro)) {
-    let [t, k] = nq.shift();
+    let [t, k, x] = nq.shift();
     notice.innerHTML =
       "<small>" +
       k +
       '</small><br><svg viewBox="0 0 48 48"><path d="M13 5H35L32 21Q24 35 16 21Z M13 9H5V15Q5 24 17 24 M35 9H43V15Q43 24 31 24 M21 29H27V38H36V43H12V38H21Z" fill="#dba34e" stroke="#ffe6a0" stroke-width="2"/><path d="M25 8L18 19H24L21 27L31 15H25Z" fill="#fff5ce"/></svg><br><b>' +
       t +
-      "</b>";
+      "</b>" +
+      (x ? '<span class="rw">' + x + "</span>" : "");
     notice.hidden = false;
-    nt = performance.now() + 3500;
+    nt = performance.now() + (x ? 5500 : 3500);
   }
 }
 for (let [id, label, prop] of [
@@ -8521,7 +8527,9 @@ function refreshCase() {
                 name +
                 "</b><small>" +
                 req +
-                "</small><small>" +
+                "</small>" +
+                (window.dzRewardLine ? window.dzRewardLine(name) : "") +
+                "<small>" +
                 (earned ? "EARNED" : "LOCKED") +
                 "</small></div>",
             )
@@ -10530,7 +10538,7 @@ captureOffline = function () {
   if (v16Away) return;
   v16Away = true;
   oldCapture16();
-  s.focusAway = { at: Date.now(), depth: s.depth, dead: s.dead };
+  s.focusAway = { at: Date.now(), depth: s.depth, dead: s.dead, why: s.offlinePending ? "" : window.dzOfflineWhy ? window.dzOfflineWhy() : "" };
   save();
 };
 resumeOffline = function () {
@@ -10556,7 +10564,7 @@ resumeOffline = function () {
       " · " +
       (!report.hidden
         ? $("offlineSummary").textContent
-        : "No eligible unattended excavation · " + a.depth + "m → " + s.depth + "m");
+        : "Rig idle: " + (a.why || "nothing was running") + " · " + a.depth + "m → " + s.depth + "m");
     report.hidden = false;
   }
   save();
@@ -10963,6 +10971,7 @@ menu16.querySelector(".menuList").prepend(adv18);
 
 function credit176(v) {
   v = Math.min(1e290, Math.max(0, Number(v) || 0));
+  if (window.dzMult) v = Math.min(1e290, v * window.dzMult());
   if (offlineBusy) offlineCredits176 = Math.min(1e290, offlineCredits176 + v);
   s.money = Math.min(1e290, (Number(s.money) || 0) + v);
   s.earned = Math.min(1e290, (Number(s.earned) || 0) + v);
@@ -46611,11 +46620,11 @@ html.sk23.pageShop body #engineeringScroll {
 })();
 </script>
 <script id="dz140">
-/* V1.4.0: send a screenshot from the game. Goes to the PC server, or to the website's Supabase function. */
+/* V1.4.0+: send a screenshot from the game. Goes to the PC server, or to the website's Supabase function. */
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V1.4.0";
+  const VER="V1.5.0";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46623,6 +46632,8 @@ html.sk23.pageShop body #engineeringScroll {
    "#dzShot input[type=file]{width:100%;margin:0 0 8px;color:#d9fff4}"+
    "#dzShot textarea{width:100%;box-sizing:border-box;min-height:64px;border-radius:8px;border:1px solid #3a6f66;background:#0b1a16;color:#d9fff4;padding:8px;font:14px system-ui,sans-serif}"+
    "#dzShot .r{display:flex;gap:10px;margin-top:10px}#dzShot button{flex:1;min-height:44px;border-radius:10px;border:1px solid #3a6f66;background:#0f2a2c;color:#d9fff4;font:700 13px system-ui,sans-serif}"+
+   "#dzShot .sv{display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:12px;color:#9fd8cc}#dzShot .sv input{width:20px;height:20px;flex:none;accent-color:#ffd35d;margin:0}"+
+   "#dzShot textarea{min-height:96px!important}"+
    "#dzShot button.go{background:#ffd35d;color:#1a1400;border-color:#ffd35d}#dzShot .st{min-height:20px;margin-top:8px;font-size:13px}.dzShotBtn{margin:6px 0}";
   document.head.appendChild(css);
   async function shrink(f){
@@ -46635,20 +46646,32 @@ html.sk23.pageShop body #engineeringScroll {
   function open(){
     if($("dzShot"))return;
     const w=document.createElement("div");w.id="dzShot";
-    w.innerHTML='<div class="b"><h3>Send a screenshot</h3><p>Take the screenshot first, then pick it here. Add a note if it helps.</p><input type="file" accept="image/*"><textarea maxlength="300" placeholder="What should I look at? (optional)"></textarea><div class="st"></div><div class="r"><button class="x">Close</button><button class="go">Send</button></div></div>';
+    w.innerHTML='<div class="b"><h3>Send a screenshot</h3><p>Take the screenshot first, then pick it here.</p><input type="file" accept="image/*"><textarea maxlength="1500" placeholder="What is going on? What were you doing, and what looked wrong or surprising?"></textarea><label class="sv"><input type="checkbox" checked> Include a copy of my career data (upgrades, depth, credits) so you can see exactly where I am</label><div class="st"></div><div class="r"><button class="x">Close</button><button class="go">Send</button></div></div>';
     document.body.appendChild(w);
-    const st=w.querySelector(".st"),fi=w.querySelector("input"),ta=w.querySelector("textarea"),go=w.querySelector(".go");
+    const st=w.querySelector(".st"),fi=w.querySelector("input[type=file]"),ta=w.querySelector("textarea"),go=w.querySelector(".go"),cb=w.querySelector(".sv input");let warned=false;
     w.querySelector(".x").onclick=()=>w.remove();
     go.onclick=async()=>{
       const f=fi.files&&fi.files[0];
       if(!f){st.style.color="#ff9aa6";st.textContent="Pick a screenshot first.";return;}
+      if(!ta.value.trim()&&!warned){warned=true;st.style.color="#ffd35d";st.textContent="A sentence about what is going on helps a lot. Tap Send again to send without one.";return;}
       go.disabled=true;st.style.color="#9fd8cc";st.textContent="Sending…";
       try{
         const body=await shrink(f);
         let ctx="";try{ctx=" ["+VER+", "+(s.depth||1)+"m, expedition "+(s.expeditions||0)+(s.dead?", in workshop":", diving")+"]";}catch(e){}
         const r=await fetch(base()+"/api/shot?note="+encodeURIComponent((ta.value.trim()+ctx).slice(0,300)),{method:"POST",headers:{"Content-Type":"application/octet-stream"},body});
         let j={};try{j=await r.json();}catch(e){}
-        if(r.ok){st.style.color="#7fe3a8";st.textContent="Sent. Thank you.";fi.value="";ta.value="";}
+        if(r.ok){
+          let extra="";
+          if(j.saved){
+            try{
+              const pack=window.dzSnapshot?window.dzSnapshot(ta.value.trim(),cb.checked):null;
+              if(pack){
+                const r2=await fetch(base()+"/api/shotdata?name="+encodeURIComponent(j.saved),{method:"POST",headers:{"Content-Type":"application/json"},body:pack});
+                if(!r2.ok)extra=" (the explanation and save copy did not go through)";
+              }
+            }catch(e){extra=" (the explanation and save copy did not go through)";}
+          }
+          st.style.color="#7fe3a8";st.textContent="Sent. Thank you."+extra;fi.value="";ta.value="";warned=false;}
         else{st.style.color="#ff9aa6";st.textContent="Not sent: "+(j.error||r.status);}
       }catch(e){st.style.color="#ff9aa6";st.textContent="Not sent: "+e.message;}
       go.disabled=false;
@@ -46676,6 +46699,143 @@ html.sk23.pageShop body #engineeringScroll {
   }
   setInterval(mount,700);
   window.dzSendShot=open;
+})();
+</script>
+<script id="dz150">
+/* V1.5.0: achievement rewards, faster descent, centred achievement popups, away-time safety net, screenshot snapshot */
+(function(){
+  const $=(id)=>document.getElementById(id);
+  const css=document.createElement("style");
+  css.textContent=
+   "html body #v4notice{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;transform:translate(-50%,-50%)!important;width:min(86vw,320px)!important;padding:16px 14px!important;font-size:12px!important;pointer-events:auto!important;box-shadow:0 10px 40px #000c,0 0 24px rgba(255,200,100,.3);border-width:2px!important;z-index:10050!important}"+
+   "html body #v4notice b{font-size:20px;display:block;margin-top:2px}"+
+   "html body #v4notice svg{width:56px!important;height:56px!important}"+
+   "html body #v4notice .rw{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #d8ad6577;color:#9ff0c4;font-size:13px;font-weight:700;line-height:1.35}"+
+   "html body #v4notice .rw:before{content:'UNLOCKS · ';color:#ffd98a;font-size:10px;letter-spacing:.1em}"+
+   ".trophySlot .rwl{display:block;margin-top:3px;color:#9ff0c4;font-size:10px}.trophySlot.earned .rwl{color:#b9ffd8}";
+  document.head.appendChild(css);
+  const nm=$("v4notice");
+  if(nm)nm.addEventListener("click",()=>{try{nt=0;}catch(e){}});
+
+  /* ---- descent speed: every depth achievement up to 250m makes layers drop faster ---- */
+  const lenAt=(m)=>Math.max(0.02,0.5*Math.pow(0.88,Math.min(25,Math.floor(m/10))));
+  shaftLen=function(){return lenAt(Number(s.best)||0);};
+  const descText=(m)=>{
+    const l=lenAt(m);
+    if(m>=250)return "Descent is now near-instant ("+l.toFixed(2)+"s per layer)";
+    return "Faster descent: layers drop in "+l.toFixed(2)+"s ("+Math.round(100*(1-l/0.5))+"% faster than at the start)";
+  };
+
+  /* ---- rewards for every other achievement ---- */
+  const PCT={"Laser":1,"Endless Cycle":2,"Mining drones":1,"World Breaker":2,"Full Payload":2,"Orbital Master":2,"First Fusion":2,"Am I Ready?":2,"Guardian defeated":5,"WE ARE ONE":5,"Hard Core Finisher":3,"Breaking Through":10,"Here We Go Again":5};
+  const SHARD={"First Prestige":2,"Guardian defeated":3};
+  const UNLOCK={"Air Strike":"Air Strike support","Monolith Extraction":"Monolith Extraction","Auto Pilot":"Auto Pilot","Hard Core":"Hard Core mode","Sniper":"the Sniper","Fusion unlocked":"Weapon Fusion"};
+  function pctOf(n){
+    if(PCT[n])return PCT[n];
+    if(/ Mastery$/.test(n))return 1;
+    const m=/^(\d+)m reached$/.exec(n);
+    if(m&&+m[1]>250)return 1;
+    return 0;
+  }
+  function textOf(n){
+    let m=/^(\d+)m (reached|depth)$/.exec(n);
+    if(m&&+m[1]<=250)return descText(+m[1]);
+    const parts=[];
+    if(UNLOCK[n])parts.push(UNLOCK[n]);
+    else if(typeof wn!=="undefined"&&wn.includes(n))parts.push(n+" weapon");
+    const p=pctOf(n);if(p)parts.push("+"+p+"% credits, permanently");
+    if(SHARD[n])parts.push("+"+SHARD[n]+" core shards");
+    return parts.join(" · ");
+  }
+  window.dzRewardLine=function(n){const t=textOf(n);return t?'<small class="rwl">UNLOCKS: '+t+"</small>":"";};
+  window.dzAch=function(t,k){
+    if(!/^ACHIEVEMENT/.test(k))return null;
+    const m=/^(\d+)m depth$/.exec(t);
+    if(m){const d=+m[1];if(d>250||d%25===0)return {skip:true};return {text:descText(d)};}
+    try{
+      s.achPaid=s.achPaid||{};
+      if(!s.achPaid[t]){
+        s.achPaid[t]=true;
+        if(SHARD[t])s.shards=(Number(s.shards)||0)+SHARD[t];
+      }
+    }catch(e){}
+    return {text:textOf(t)};
+  };
+  /* permanent credit bonus = sum over earned achievements (so older saves get it too) */
+  let mc={ref:null,t:0,v:1};
+  window.dzMult=function(){
+    try{
+      const e=s.trophyEarned,now=performance.now();
+      if(mc.ref===e&&now-mc.t<3000)return mc.v;
+      let p=0;if(e)for(const k in e)if(e[k])p+=pctOf(k);
+      mc={ref:e,t:now,v:1+p/100};
+    }catch(e){mc.v=1;}
+    return mc.v;
+  };
+
+  /* ---- autonomous expedition: say why nothing ran, and survive a force-close ---- */
+  window.dzOfflineWhy=function(){
+    try{
+      if(s.introPending)return "the intro was still playing";
+      if(s.dead)return "the expedition was already over, so start a dive before you leave";
+      if(!s.auto)return "AUTO was OFF. Turn AUTO on before you leave";
+      if(s.hardState==="running")return "Hard Core runs never go unattended";
+      if(ghostChallenge)return "challenges can't run unattended";
+      if(guardianPending())return "the Guardian waits at 1000m and needs you";
+      if(!pilotAllows(activeWeapon()))return "Auto Pilot has this weapon switched off";
+    }catch(e){}
+    return "";
+  };
+  setInterval(()=>{try{
+    if(document.hidden||offlineBusy||v16Away||s.dead||!s.auto||s.introPending||ghostChallenge||s.hardState==="running"||s.offlinePending)return;
+    if(guardianPending())return;
+    const w=activeWeapon();if(!pilotAllows(w))return;
+    const a=offlineSamples[0],b=damageStats(),span=a?b.seconds-a.t:0;
+    const measured=span>=1?(b.total-a.d)/span:0;
+    const base=3*1.24**s.u[0]*1.12**s.u[17]*pm(0);
+    const fb=base*forgeDamage(w,0)*(w>=0?1.18**(s.weapons[w]||0):1);
+    const dps=measured>0?measured:damageSum>0?damageSum:fb;
+    if(dps>0&&Number.isFinite(dps))s.hb={at:Date.now(),dps,weapon:w};
+  }catch(e){}},5000);
+  const prevResume=resumeOffline;
+  resumeOffline=function(){
+    const had=!!(s.offlinePending||s.focusAway);
+    prevResume();
+    try{
+      if(had&&!document.hidden){
+        delete s.hb;
+        const sm=$("offlineSummary");
+        if(sm&&report&&!report.hidden&&s.depth>=1000&&guardianPending()&&!/Guardian/.test(sm.textContent))sm.textContent+=" · The Guardian at 1000m is waiting for you";
+      }
+    }catch(e){}
+  };
+  /* the app was killed or the browser crashed: no pagehide ever fired, but the heartbeat tells us when the rig was last running */
+  try{
+    if(!s.offlinePending&&!s.focusAway&&s.hb&&!document.hidden){
+      const hb=s.hb;
+      if(Date.now()-hb.at>20000&&s.auto&&!s.dead&&Number.isFinite(hb.dps)&&hb.dps>0){
+        s.offlinePending={at:hb.at,dps:hb.dps,weapon:hb.weapon};
+        s.focusAway={at:hb.at,depth:s.depth,dead:false,why:""};
+        resumeOffline();
+      }else delete s.hb;
+    }
+  }catch(e){}
+
+  /* ---- screenshot: explanation + copy of the career data ---- */
+  window.dzSnapshot=function(note,withSave){
+    const out={ver:"V1.5.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
+    if(withSave){
+      try{
+        const clean=(k,v)=>/pid|secret|token/i.test(k)?undefined:(typeof v==="number"&&!Number.isFinite(v)?String(v):v);
+        let txt=JSON.stringify(s,clean);
+        if(txt.length>1500000){const c=JSON.parse(txt);delete c.blocks;delete c.history;txt=JSON.stringify(c);}
+        out.save=JSON.parse(txt);
+      }catch(e){out.saveError=String(e&&e.message||e);}
+    }
+    const str=JSON.stringify(out);
+    return str.length>1900000?JSON.stringify({ver:out.ver,at:out.at,note:out.note,ctx:out.ctx,saveError:"too large"}):str;
+  };
 })();
 </script>
 </body></html>

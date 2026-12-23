@@ -91,10 +91,28 @@ async function shots(req: Request, url: URL, route: string, ip: string): Promise
     if (Math.random() < 0.15) {
       const all = await db.storage.from('shots').list('', { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
       const imgs = (all.data || []).map((f) => f.name).filter((n) => /\.(png|jpg|webp|heic)$/.test(n));
-      const drop = imgs.slice(0, Math.max(0, imgs.length - 200)).flatMap((n) => [n, n + '.txt']);
+      const drop = imgs.slice(0, Math.max(0, imgs.length - 200)).flatMap((n) => [n, n + '.txt', n + '.save.json']);
       if (drop.length) await db.storage.from('shots').remove(drop);
     }
     return J(200, { ok: true, saved: name });
+  }
+  if (req.method === 'POST' && route === '/api/shotdata') {
+    const now = Date.now();
+    const hits = (shotHits.get(ip) || []).filter((t) => now - t < 60000);
+    if (hits.length >= 20) return J(429, { error: 'slow down' });
+    hits.push(now);
+    shotHits.set(ip, hits);
+    const nm = String(url.searchParams.get('name') || '');
+    if (!/^shot-[A-Za-z0-9\-]+\.(png|jpg|webp|heic)$/.test(nm)) return J(404, { error: 'unknown screenshot' });
+    if (Number(req.headers.get('content-length') || 0) > 2 * 1024 * 1024) return J(413, { error: 'too large' });
+    const txt = await req.text();
+    if (txt.length > 2 * 1024 * 1024) return J(413, { error: 'too large' });
+    try { JSON.parse(txt); } catch (_e) { return J(400, { error: 'bad json' }); }
+    const found = await db.storage.from('shots').list('', { limit: 5, search: nm });
+    if (!(found.data || []).some((f) => f.name === nm)) return J(404, { error: 'unknown screenshot' });
+    const up = await db.storage.from('shots').upload(nm + '.save.json', new TextEncoder().encode(txt), { contentType: 'application/json', upsert: true });
+    if (up.error) throw up.error;
+    return J(200, { ok: true });
   }
   if (req.method === 'GET' && route === '/api/shots') {
     if (!keyOk()) return J(404, { error: 'not found' });
@@ -104,11 +122,11 @@ async function shots(req: Request, url: URL, route: string, ip: string): Promise
   if (req.method === 'GET' && route.startsWith('/api/shot/')) {
     if (!keyOk()) return J(404, { error: 'not found' });
     const name = route.slice('/api/shot/'.length);
-    const m = /^shot-[A-Za-z0-9\-]+\.(png|jpg|webp|heic)(\.txt)?$/.exec(name);
+    const m = /^shot-[A-Za-z0-9\-]+\.(png|jpg|webp|heic)(\.txt|\.save\.json)?$/.exec(name);
     if (!m) return J(404, { error: 'not found' });
     const dl = await db.storage.from('shots').download(name);
     if (dl.error || !dl.data) return J(404, { error: 'not found' });
-    return new Response(dl.data, { status: 200, headers: { ...CORS, 'Content-Type': m[2] ? SHOT_TYPES.txt : SHOT_TYPES[m[1]], 'Cache-Control': 'no-store' } });
+    return new Response(dl.data, { status: 200, headers: { ...CORS, 'Content-Type': m[2] === '.save.json' ? 'application/json' : m[2] ? SHOT_TYPES.txt : SHOT_TYPES[m[1]], 'Cache-Control': 'no-store' } });
   }
   return null;
 }

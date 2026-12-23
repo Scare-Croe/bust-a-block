@@ -3120,7 +3120,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "☰ MENU · Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.2.1");
+    const ver = mk("div", null, "Version V1.3.0");
     ver.id = "dzVersion";
     ver.style.cssText = "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
     hero.style.position = "relative";
@@ -8161,7 +8161,7 @@ function finishV4() {
     "</div>" +
     (r.ores.some((v) => v > 0) ? "" : "<small>No minerals this dive. Rare outlined rocks drop them.</small>") +
     oreReport(r.oreRun) +
-    '<p>+Lv = evolution earned. Reserve ore is assignable in Forge.</p><button id="v4return">Return to Workshop</button><button id="v4forge">Open FORGE</button></article>';
+    '<p>+Lv = evolution earned. Reserve ore is assignable in Forge.</p><button id="v4return">Upgrades</button><button id="v4forge">Open FORGE</button></article>';
   $("v4return").onclick = () => {
     end.hidden = true;
     tab = "up";
@@ -40655,10 +40655,10 @@ frame = function (t) {
           let i = +b.dataset.u;
           show =
             chosen === "damage"
-              ? [0, 1, 2, 3, 9, 10, 11, 17, 18, 19].includes(i)
+              ? [0, 1, 3, 9, 11, 17].includes(i)
               : chosen === "reactor"
                 ? [4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 20, 21].includes(i)
-                : shared.includes(i) || parts.some((w) => (specific[w] || []).includes(i));
+                : parts.some((w) => (specific[w] || []).includes(i));
         } else if (b.dataset.w !== undefined) {
           let i = +b.dataset.w;
           show =
@@ -43109,7 +43109,7 @@ html.sk23 #weaponReadout {
     {
       const t =
         (document.body.classList.contains("combat") ? "View only · " : "") +
-        (cat === "weapon" ? wname : names[cat] || "Workshop");
+        (cat === "weapon" ? wname : names[cat] || "Damage");
       if (ttl.textContent !== t) ttl.textContent = t;
     }
     if (!cur || !cur.isConnected) {
@@ -44390,6 +44390,15 @@ html.sk23.pageShop body #engineeringScroll {
   }
   /* ---- balanced buy ---- */
   const CORE = [0, 1, 6, 7, 8, 12, 15, 17, 5, 21, 3, 2];
+  /* the upgrades on the page the player is looking at */
+  function pageIdx() {
+    const out = [];
+    document.querySelectorAll("#panel button.upgrade[data-u]").forEach((b) => {
+      if (b.getClientRects().length && !b.closest(".hide20")) out.push(+b.dataset.u);
+    });
+    return out;
+  }
+  /* Balanced upgrade: spreads up to 75% of the credits over this page's upgrades; the station keeps a 25% fee on the outlay */
   function balancedBuy() {
     if (
       !s.dead ||
@@ -44398,34 +44407,39 @@ html.sk23.pageShop body #engineeringScroll {
       s.hardState === "finished"
     )
       return 0;
-    let n = 0;
-    for (; n < 5000;) {
+    const idx = pageIdx();
+    const budget = Math.max(0, s.money) * 0.75;
+    let spent = 0,
+      n = 0;
+    for (; n < 5000; ) {
       let best = -1,
         bc = Infinity;
-      for (const i of CORE) {
+      for (const i of idx) {
         if (s.u[i] >= v10UpgradeCap(i)) continue;
         const c = cost(i);
-        if (c <= s.money && c < bc) {
+        if (c <= budget - spent && c < bc) {
           bc = c;
           best = i;
         }
       }
       if (best < 0) break;
-      s.money -= bc;
+      spent += bc;
       s.u[best]++;
       n++;
     }
     if (n) {
+      const fee = spent / 3;
+      s.money = Math.max(0, s.money - spent - fee);
       try {
         save();
         update();
       } catch (e) {}
       try {
-        toast("Balanced buy · " + n + " upgrade level" + (n > 1 ? "s" : ""));
+        toast("Balanced upgrade · " + n + " level" + (n > 1 ? "s" : "") + " · fee " + fmt(fee));
       } catch (e) {}
     } else {
       try {
-        toast("Nothing affordable");
+        toast(idx.length ? "Nothing affordable (75% of credits)" : "Nothing to upgrade on this page");
       } catch (e) {}
     }
     return n;
@@ -44455,7 +44469,7 @@ html.sk23.pageShop body #engineeringScroll {
       balBox = document.createElement("div");
       balBox.id = "dzBalBox";
       balBox.style.cssText = "margin:12px 2px 6px;padding:10px;border:1px solid rgba(255,211,93,.35);border-radius:12px;background:rgba(40,32,10,.45);display:block";
-      balBox.innerHTML = '<button class="wide" id="balBuy" style="display:block;width:100%;min-height:44px;border-radius:12px;margin:0 0 8px">Balanced buy · spend credits evenly</button><small style="display:block;font-size:11px;color:#9fb8af">Last resort when you do not want to choose: buys the cheapest level across damage, fire rate, reactor, efficiency and battery upgrades until you run out.</small>';
+      balBox.innerHTML = '<button class="wide" id="balBuy" style="display:block;width:100%;min-height:44px;border-radius:12px;margin:0 0 8px">Balanced upgrade · this page</button><small style="display:block;font-size:11px;color:#9fb8af">Spreads your credits evenly over the upgrades on this page, cheapest level first. At most 75% of your credits get spent; the station keeps a 25% fee on top of what you buy.</small>';
       pn.after(balBox);
     }
     return balBox;
@@ -44589,7 +44603,7 @@ html.sk23.pageShop body #engineeringScroll {
         put(sb, h);
       }
       const bb = ensureBal();
-      if (bb) bb.style.display = typeof tab !== "undefined" && tab === "up" && s.dead ? "" : "none";
+      if (bb) bb.style.display = typeof tab !== "undefined" && (tab === "up" || tab === "weap") && s.dead && pageIdx().length ? "" : "none";
       const gb = ensureGoal();
       if (gb) {
         const show = typeof tab !== "undefined" && tab === "up" && s.dead;
@@ -46569,7 +46583,7 @@ html.sk23.pageShop body #engineeringScroll {
     const all=[...m.querySelectorAll("button")];
     const by=(p)=>all.find((b)=>b.textContent.startsWith(p));
     const res=by("Resume excavation");if(res)res.textContent="▶  Resume";
-    const w=by("Engineering workshop");if(w)w.textContent="Workshop (upgrades)";
+    const w=by("Engineering workshop");if(w)w.textContent="Upgrades";
     const ex=m.querySelector(".menuExit");if(ex)ex.textContent="Quit to main menu";
     const host=list;
     const grp=document.createElement("section");grp.className="consoleGroup";

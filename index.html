@@ -3118,9 +3118,9 @@ const DZ = (() => {
       mk("b", null, "WEAPON MASTERY"),
       mk("span", null, mastery.disabled ? "Reach 500m to unlock" : "Fresh single weapon career"),
     );
-    const settings = mk("button", "dzSettings", "⏸ PAUSE · Audio settings");
+    const settings = mk("button", "dzSettings", "☰ MENU · Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.2.0");
+    const ver = mk("div", null, "Version V1.2.1");
     ver.id = "dzVersion";
     ver.style.cssText = "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
     hero.style.position = "relative";
@@ -3141,7 +3141,7 @@ const DZ = (() => {
       mk(
         "div",
         "dzFoot",
-        "Progress autosaves every 2 seconds. Tap ⏸ PAUSE in game to come back here. Each career has its own save.",
+        "Progress autosaves every 2 seconds. Tap ☰ MENU in game to come back here. Each career has its own save.",
       ),
     );
   }
@@ -3159,7 +3159,7 @@ const DZ = (() => {
   D.show = show;
   D.hide = hide;
   D.mountMenu = (parent) => {
-    const b = mk("button", null, "⏸ PAUSE");
+    const b = mk("button", null, "☰ MENU");
     b.id = "menuBtn";
     b.onclick = () => {
       if (window.save) save();
@@ -5572,7 +5572,7 @@ function update() {
   $("auto").disabled = s.dead;
   $("salvage").textContent =
     s.hardState === "finished"
-      ? "Final score saved. Open Records or PAUSE to start an Endless career."
+      ? "Final score saved. Open Records or MENU to start an Endless career."
       : "Reactor recharged at departure. Refit your mining rig below, then descend toward the planetary core.";
   $("over").disabled = s.dead || !unlocked(5) || over > 0 || s.energy <= abilityCost(18);
   $("over").textContent = !unlocked(5)
@@ -45650,7 +45650,7 @@ html.sk23.pageShop body #engineeringScroll {
     {
       id: "boss",
       title: "Boss down, gun acquired",
-      text: "Every 5 metres something large objects to your presence. This one unlocked Multi-shot, and it starts OFF: tap PAUSE and pick Toggle Multi Shot. Later bosses unlock more weapons, and a few also need a rare find from the rock.",
+      text: "Every 5 metres something large objects to your presence. This one unlocked Multi-shot, and it starts OFF: open the MENU and pick Toggle Multi Shot. Later bosses unlock more weapons, and a few also need a rare find from the rock.",
       when: () => (inShop() || inDive()) && s.bosses >= 1,
       target: () => $("menuBtn"),
     },
@@ -46215,7 +46215,7 @@ html.sk23.pageShop body #engineeringScroll {
     const tx = document.createElement("span");
     tx.textContent = b.text;
     const hint = document.createElement("i");
-    hint.textContent = "Tap to continue · saved in Pause → Dispatch log";
+    hint.textContent = "Tap to continue · saved in Menu → Dispatch log";
     card.append(sm, tx, hint);
     card.onclick = hide;
     cardBeat = b;
@@ -46380,7 +46380,7 @@ html.sk23.pageShop body #engineeringScroll {
       if (!vis($("workshop")) || s.hardState === "prep" || s.hardState === "finished") return null;
       return s.money >= minUp() ? { k: "buy", t: "Buy BASE POWER or PULSE RATE, then RETURN TO MINE." } : { k: "go", t: "Press RETURN TO MINE." };
     }
-    if (ex >= 1 && s.money >= minUp()) return { k: "spend", t: "Upgrade ready. Pause → Engineering workshop." };
+    if (ex >= 1 && s.money >= minUp()) return { k: "spend", t: "Upgrade ready. Menu → Engineering workshop." };
     if (ex <= 2) return { k: "aim", t: "Hold on the shaft to fire, drag to aim at a column. Rocks pay credits." };
     return null;
   }
@@ -46517,7 +46517,8 @@ html.sk23.pageShop body #engineeringScroll {
 
   /* pause the sim while a tip or dispatch card is on screen */
   setInterval(()=>{try{
-    const on=!!($("dzCoach")||$("dzDispatch"))&&!(typeof intro!=="undefined"&&intro)&&!s.dead;
+    if(typeof notice!=="undefined"&&notice&&!notice.hidden&&performance.now()>nt)notice.hidden=true;
+    const on=!!($("dzCoach")||$("dzDispatch")||$("dzBanner")||(typeof notice!=="undefined"&&notice&&!notice.hidden))&&!(typeof intro!=="undefined"&&intro)&&!s.dead;
     if(on&&!window.dzHold){held=false;try{keys.clear();}catch(e){}}
     window.dzHold=on;
   }catch(e){}},120);
@@ -46551,7 +46552,7 @@ html.sk23.pageShop body #engineeringScroll {
   notices=function(){
     try{
       if(dzQuiet("ach")){nq.length=0;}
-      if(document.hidden||window.dzHold)return;
+      if(document.hidden||(window.dzHold&&notice.hidden))return;
     }catch(e){}
     return baseNotices();
   };
@@ -46562,7 +46563,7 @@ html.sk23.pageShop body #engineeringScroll {
     const list=m.querySelector(".menuList");if(!list)return;
     m.dataset.dz120="1";
     const ttl=m.querySelector(".consoleTitle");
-    if(ttl){const sm=ttl.querySelector("small"),h2=ttl.querySelector("h2");if(sm)sm.textContent="BUST-A-BLOCK / GAME PAUSED";if(h2)h2.textContent="PAUSED";}
+    if(ttl){const sm=ttl.querySelector("small"),h2=ttl.querySelector("h2");if(sm)sm.textContent="BUST-A-BLOCK / OPERATIONS";if(h2)h2.textContent="MENU";}
     const names={"01":"Game","02":"Controls","03":"Sound & display","04":"Run"};
     for(const h3 of list.querySelectorAll("h3")){const k=h3.textContent.slice(0,2);if(names[k])h3.textContent=names[k];}
     const all=[...m.querySelectorAll("button")];

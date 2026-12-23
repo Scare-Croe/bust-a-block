@@ -53,13 +53,80 @@ const store: Store = {
   },
 };
 
+/* ---- screenshots sent from the game: private storage bucket, reading needs the SHOT_KEY secret ---- */
+const SHOT_MAX = 6 * 1024 * 1024;
+const shotHits = new Map<string, number[]>();
+function shotKind(b: Uint8Array): string | null {
+  const t = (a: number, z: number) => String.fromCharCode(...b.slice(a, z));
+  if (b.length > 12 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return 'png';
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return 'jpg';
+  if (b.length > 12 && t(0, 4) === 'RIFF' && t(8, 12) === 'WEBP') return 'webp';
+  if (b.length > 12 && t(4, 8) === 'ftyp' && /^(heic|heix|mif1|msf1)/.test(t(8, 12))) return 'heic';
+  return null;
+}
+const SHOT_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', heic: 'image/heic', txt: 'text/plain; charset=utf-8' };
+async function shots(req: Request, url: URL, route: string, ip: string): Promise<Response | null> {
+  const J = (code: number, obj: unknown) =>
+    new Response(JSON.stringify(obj), { status: code, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+  const keyOk = () => {
+    const k = Deno.env.get('SHOT_KEY');
+    return !!k && url.searchParams.get('key') === k;
+  };
+  if (req.method === 'POST' && route === '/api/shot') {
+    const now = Date.now();
+    const hits = (shotHits.get(ip) || []).filter((t) => now - t < 60000);
+    if (hits.length >= 10) return J(429, { error: 'slow down' });
+    hits.push(now);
+    shotHits.set(ip, hits);
+    if (Number(req.headers.get('content-length') || 0) > SHOT_MAX) return J(413, { error: 'image too large (6 MB max)' });
+    const buf = new Uint8Array(await req.arrayBuffer());
+    if (buf.length > SHOT_MAX) return J(413, { error: 'image too large (6 MB max)' });
+    const kind = shotKind(buf);
+    if (!kind) return J(415, { error: 'not a PNG, JPEG, WebP or HEIC image' });
+    const name = 'shot-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomUUID().slice(0, 4) + '.' + kind;
+    const up = await db.storage.from('shots').upload(name, buf, { contentType: SHOT_TYPES[kind], upsert: false });
+    if (up.error) throw up.error;
+    const note = String(url.searchParams.get('note') || '').replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 300);
+    if (note) await db.storage.from('shots').upload(name + '.txt', new TextEncoder().encode(note), { contentType: SHOT_TYPES.txt, upsert: false });
+    if (Math.random() < 0.15) {
+      const all = await db.storage.from('shots').list('', { limit: 1000, sortBy: { column: 'name', order: 'asc' } });
+      const imgs = (all.data || []).map((f) => f.name).filter((n) => /\.(png|jpg|webp|heic)$/.test(n));
+      const drop = imgs.slice(0, Math.max(0, imgs.length - 200)).flatMap((n) => [n, n + '.txt']);
+      if (drop.length) await db.storage.from('shots').remove(drop);
+    }
+    return J(200, { ok: true, saved: name });
+  }
+  if (req.method === 'GET' && route === '/api/shots') {
+    if (!keyOk()) return J(404, { error: 'not found' });
+    const all = await db.storage.from('shots').list('', { limit: 100, sortBy: { column: 'name', order: 'desc' } });
+    return J(200, { shots: (all.data || []).map((f) => f.name).filter((n) => /\.(png|jpg|webp|heic)$/.test(n)) });
+  }
+  if (req.method === 'GET' && route.startsWith('/api/shot/')) {
+    if (!keyOk()) return J(404, { error: 'not found' });
+    const name = route.slice('/api/shot/'.length);
+    const m = /^shot-[A-Za-z0-9\-]+\.(png|jpg|webp|heic)(\.txt)?$/.exec(name);
+    if (!m) return J(404, { error: 'not found' });
+    const dl = await db.storage.from('shots').download(name);
+    if (dl.error || !dl.data) return J(404, { error: 'not found' });
+    return new Response(dl.data, { status: 200, headers: { ...CORS, 'Content-Type': m[2] ? SHOT_TYPES.txt : SHOT_TYPES[m[1]], 'Cache-Control': 'no-store' } });
+  }
+  return null;
+}
+
 Deno.serve(async (req) => {
   const url = new URL(req.url);
   /* the function is mounted at /functions/v1/deepzero: keep only what follows its name */
   const route = url.pathname.replace(/^.*?\/deepzero(?=\/|$)/, '') || '/';
+  const ip = (req.headers.get('x-forwarded-for') || '?').split(',')[0].trim();
+  try {
+    const sr = await shots(req, url, route, ip);
+    if (sr) return sr;
+  } catch (e) {
+    console.error(e);
+    return new Response(JSON.stringify({ error: 'server error' }), { status: 500, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  }
   let bodyText = '';
   if (req.method === 'POST') bodyText = await req.text();
-  const ip = (req.headers.get('x-forwarded-for') || '?').split(',')[0].trim();
   try {
     const r = await handle({ method: req.method, route, query: url.searchParams, bodyText, ip }, store);
     return new Response(r.status === 204 ? null : JSON.stringify(r.body), {

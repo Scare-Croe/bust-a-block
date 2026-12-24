@@ -39,23 +39,45 @@ interface Res {
 }
 
 const MAX_PLAYERS = 5000;
-const MAX_BODY = 2048;
+const MAX_BODY = 4096;
+const weekOf = (t: number) => Math.floor((t - 4 * 86400000) / 604800000);
 const RATE_PER_MIN = 30;
 const NICK_RE = /^[A-Za-z0-9 _.\-]{3,16}$/;
 const PID_RE = /^[a-f0-9]{16,64}$/;
 
-const STATS: Record<string, { label: string; unit: string; int?: boolean; max: number }> = {
-  deepest: { label: 'Deepest dive', unit: 'm', int: true, max: 100000 },
-  endlessSecs: { label: 'Longest endless run', unit: 'time', max: 1e8 },
-  endlessDepth: { label: 'Deepest endless dive', unit: 'm', int: true, max: 1e7 },
-  runSecs: { label: 'Longest expedition', unit: 'time', max: 1e8 },
-  runCredits: { label: 'Best expedition credits', unit: 'num', max: 1e290 },
-  totalCredits: { label: 'Lifetime credits', unit: 'num', max: 1e290 },
-  totalBlocks: { label: 'Rocks destroyed', unit: 'num', int: true, max: 1e12 },
-  bosses: { label: 'Bosses beaten', unit: 'int', int: true, max: 100000 },
-  peakDps: { label: 'Peak DPS', unit: 'num', max: 1e290 },
-  highHit: { label: 'Highest hit', unit: 'num', max: 1e290 },
-  prestiges: { label: 'Prestige cycles', unit: 'int', int: true, max: 1e6 },
+const STATS: Record<string, { label: string; unit: string; int?: boolean; max: number; min?: number; asc?: boolean; group?: string }> = {
+  deepest: { label: 'Deepest dive', unit: 'm', int: true, max: 100000, group: 'Campaign' },
+  endlessSecs: { label: 'Longest endless run', unit: 'time', max: 1e8, group: 'Endless' },
+  endlessDepth: { label: 'Deepest endless dive', unit: 'm', int: true, max: 1e7, group: 'Endless' },
+  runSecs: { label: 'Longest expedition', unit: 'time', max: 1e8, group: 'Campaign' },
+  runCredits: { label: 'Best expedition credits', unit: 'num', max: 1e290, group: 'Campaign' },
+  peakDps: { label: 'Peak DPS', unit: 'num', max: 1e290, group: 'Campaign' },
+  highHit: { label: 'Highest hit', unit: 'num', max: 1e290, group: 'Campaign' },
+  t500: { label: 'Fastest to 500m', unit: 'time', max: 1e6, min: 15, asc: true, group: 'Speed' },
+  tGuardian: { label: 'Fastest Guardian kill', unit: 'time', max: 1e7, min: 30, asc: true, group: 'Speed' },
+  tBreach: { label: 'Fastest planet breach', unit: 'time', max: 1e7, min: 60, asc: true, group: 'Speed' },
+  hardDepth: { label: 'Deepest Hard Core run', unit: 'm', int: true, max: 100000, group: 'Hard Core' },
+  hardCredits: { label: 'Best Hard Core credits', unit: 'num', max: 1e290, group: 'Hard Core' },
+  wm0: { label: 'Mastery: Multi-shot', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm1: { label: 'Mastery: Blast pulse', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm2: { label: 'Mastery: Homing missiles', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm3: { label: 'Mastery: Arc lightning', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm4: { label: 'Mastery: Reactor siphon', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm5: { label: 'Mastery: Singularity', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm6: { label: 'Mastery: Annihilation', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm7: { label: 'Mastery: Bounce', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm8: { label: 'Mastery: Railgun', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm9: { label: 'Mastery: Freeze ray', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm10: { label: 'Mastery: Gravity well', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm11: { label: 'Mastery: Plasma lance', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm12: { label: 'Mastery: Kamikaze', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wm13: { label: 'Mastery: Grenade launcher', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
+  wkDepth: { label: 'This week\'s dive', unit: 'm', int: true, max: 100000, group: 'Weekly' },
+  wkId: { label: 'Week', unit: 'int', int: true, max: 1e5, group: 'hidden' },
+  totalCredits: { label: 'Lifetime credits', unit: 'num', max: 1e290, group: 'Lifetime' },
+  totalBlocks: { label: 'Rocks destroyed', unit: 'num', int: true, max: 1e12, group: 'Lifetime' },
+  bosses: { label: 'Bosses beaten', unit: 'int', int: true, max: 100000, group: 'Lifetime' },
+  prestiges: { label: 'Prestige cycles', unit: 'int', int: true, max: 1e6, group: 'Lifetime' },
 };
 
 /* public tag of a player: lets a game find its own row without exposing the secret id */
@@ -88,7 +110,7 @@ function readBest(best: any): Record<string, number> {
   if (!best || typeof best !== 'object') return out;
   for (const k of Object.keys(STATS)) {
     const v = best[k];
-    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v > STATS[k].max) continue;
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0 || v < (STATS[k].min || 0) || v > STATS[k].max) continue;
     out[k] = STATS[k].int ? Math.floor(v) : v;
   }
   return out;
@@ -114,16 +136,18 @@ async function handle(req: Req, store: Store, now = Date.now()): Promise<Res> {
   if (req.method === 'GET' && route === '/api/leaderboard') {
     const limit = Math.max(1, Math.min(200, parseInt(req.query.get('limit') || '', 10) || 100));
     const sortKey = STATS[req.query.get('stat') || ''] ? (req.query.get('stat') as string) : 'deepest';
-    const all = (await store.listPublic()).filter((p) => p.best && Object.keys(p.best).length);
-    all.sort((a, b) => (b.best[sortKey] || 0) - (a.best[sortKey] || 0) || (a.nick || '').localeCompare(b.nick || ''));
+    const week = weekOf(now);
+    const all = (await store.listPublic()).filter((p) => p.best && Object.keys(p.best).length && (sortKey !== 'wkDepth' || p.best.wkId === week));
+    const asc = !!STATS[sortKey].asc;
+    all.sort((a, b) => (asc ? (a.best[sortKey] || 1e18) - (b.best[sortKey] || 1e18) : (b.best[sortKey] || 0) - (a.best[sortKey] || 0)) || (a.nick || '').localeCompare(b.nick || ''));
     const leaders: Record<string, { nick: string; value: number }> = {};
     for (const k of Object.keys(STATS)) {
       let top: PublicRow | null = null;
-      for (const p of all) if (p.best[k] && (!top || p.best[k] > top.best[k])) top = p;
+      for (const p of all) if (p.best[k] && (!top || (STATS[k].asc ? p.best[k] < top.best[k] : p.best[k] > top.best[k]))) top = p;
       if (top) leaders[k] = { nick: top.nick, value: top.best[k] };
     }
     const players = all.slice(0, limit).map((p) => ({ pub: p.pub, nick: p.nick, best: p.best, weapon: p.weapon || '', at: p.at || 0 }));
-    return ok({ stats: STATS, sort: sortKey, total: all.length, leaders, players });
+    return ok({ week, stats: STATS, sort: sortKey, total: all.length, leaders, players });
   }
 
   if (req.method !== 'POST' || !['/api/nick', '/api/leave', '/api/submit'].includes(route)) return ok({ error: 'not found' }, 404);
@@ -159,8 +183,17 @@ async function handle(req: Req, store: Store, now = Date.now()): Promise<Res> {
   if (c.err) return ok({ error: c.err }, 409);
   const p = c.row!;
   const improved: string[] = [];
+    /* weekly challenge: only this week's id counts; a new week wipes last week's score */
+  if (incoming.wkId !== undefined || incoming.wkDepth !== undefined) {
+    if (incoming.wkId === weekOf(now) && incoming.wkDepth > 0) {
+      if (p.best.wkId !== incoming.wkId) { p.best.wkId = incoming.wkId; p.best.wkDepth = 0; }
+      if (!(p.best.wkDepth >= incoming.wkDepth)) { p.best.wkDepth = incoming.wkDepth; improved.push('wkDepth'); }
+    }
+    delete incoming.wkId;
+    delete incoming.wkDepth;
+  }
   for (const k of Object.keys(incoming)) {
-    if (!(p.best[k] >= incoming[k])) {
+    if (STATS[k].asc ? !(p.best[k] <= incoming[k]) : !(p.best[k] >= incoming[k])) {
       p.best[k] = incoming[k];
       improved.push(k);
     }

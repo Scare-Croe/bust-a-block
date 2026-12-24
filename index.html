@@ -3374,7 +3374,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "☰ MENU · Audio & save management");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.7.0");
+    const ver = mk("div", null, "Version V1.8.0");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -7090,6 +7090,9 @@ function ghostStep(dt) {
     };
     ghostLast = ghostRun;
     ghostRun = null;
+    try {
+      if (ghostChallenge && ghostChallenge.weekly && window.dzWeeklyDone) window.dzWeeklyDone(ghostLast.result);
+    } catch (e) {}
     if (
       !ghostChallenge &&
       (!ghostBest ||
@@ -7115,6 +7118,8 @@ function ghostStep(dt) {
           fmt(ghostChallenge.result.credits) +
           " credits"
         : "");
+    if (ghostChallenge && ghostChallenge.weekly)
+      $("ghostStatus").textContent = "Weekly dive complete · " + Math.floor(ghostLast.result.depth) + "m. Deploy again to beat it; your best of the week counts.";
     $("ghostExport").disabled = false;
     return;
   }
@@ -7485,7 +7490,7 @@ function announce(t, k = "MILESTONE", x) {
 }
 function notices() {
   if (!notice.hidden && performance.now() > nt) notice.hidden = true;
-  if (notice.hidden && nq.length && !(typeof DZ !== "undefined" && DZ.open) && !(typeof intro !== "undefined" && intro)) {
+  if (notice.hidden && nq.length && !(typeof DZ !== "undefined" && DZ.open) && !(typeof intro !== "undefined" && intro) && !(window.dzPopBusy && window.dzPopBusy("ach"))) {
     let [t, k, x] = nq.shift();
     notice.innerHTML =
       "<small>" +
@@ -7493,9 +7498,12 @@ function notices() {
       '</small><br><svg viewBox="0 0 48 48"><path d="M13 5H35L32 21Q24 35 16 21Z M13 9H5V15Q5 24 17 24 M35 9H43V15Q43 24 31 24 M21 29H27V38H36V43H12V38H21Z" fill="#dba34e" stroke="#ffe6a0" stroke-width="2"/><path d="M25 8L18 19H24L21 27L31 15H25Z" fill="#fff5ce"/></svg><br><b>' +
       t +
       "</b>" +
-      (x ? '<span class="rw">' + x + "</span>" : "");
+      (x ? '<span class="rw">' + x + "</span>" : "") +
+      '<em class="tapx">TAP TO DISMISS' + (nq.length ? " · " + nq.length + " more waiting" : "") + "</em>";
     notice.hidden = false;
-    nt = performance.now() + (x ? 5500 : 3500);
+    notice.setAttribute("role", "button");
+    /* stays until tapped; the long timer is only a safety net so an unattended game is never stuck behind it */
+    nt = performance.now() + 45000;
   }
 }
 for (let [id, label, prop] of [
@@ -8264,6 +8272,8 @@ function introTarget(e) {
   }
 }
 introCanvas.onpointerdown = introTarget;
+introText.style.cursor = "pointer";
+introText.onclick = () => { if (intro && intro.phase === "story") storyTap(); };
 window.addEventListener(
   "keydown",
   (e) => {
@@ -8301,12 +8311,13 @@ window.addEventListener(
 );
 
 const STORY_CARDS = [
-  ["WHO", "You are the new contractor. Lowest bid on the board. Station Control insists that was not an insult."],
-  ["WHAT", "The surface station is running on fumes. Far below, the planet's core holds enough power to keep every light on."],
-  ["WHY", "Someone has to dig down and bring it up. The last contractor, the Foreman, stopped checking in."],
-  ["HOW", "His last log entry is from around 65 metres. Dig, spend what you earn, go deeper than he did, and find out why he stopped."],
+  ["CONTRACT 0417 · STATION CONTROL", "Contract awarded, contractor. Yours was the lowest bid on the board. Station Control would like it on record that this was not an insult."],
+  ["THE PROBLEM", "The surface station runs on fumes and optimism, mostly fumes. Far below, the planet's core holds enough power to light every window for a century."],
+  ["THE FOREMAN", "The last contractor went down to fetch it. His final log entry is from sixty-five metres. His pickaxe is still on the hook by the door. Nobody will touch it."],
+  ["THE ORDERS", "Dig. Spend what you earn on better kit. Go deeper than he did, and find out why he stopped reporting."],
+  ["THE FINE PRINT", "Hazard pay is in the contract. So is the clause asking you not to ask where it comes from. Your pickaxe is also the lowest bid. Try it on a rock."],
 ];
-const STORY_CPS = 42;
+const STORY_CPS = 56;
 function storyShown(a) {
   return Math.min(STORY_CARDS[a.card][1].length, Math.floor(a.t * STORY_CPS));
 }
@@ -8317,6 +8328,8 @@ function storyNext(a) {
   if (a.card >= STORY_CARDS.length) {
     a.phase = "walk";
     a.t = 0;
+    introText.style.fontSize = "14px";
+    introText.style.color = "#dceaf1";
     introText.style.whiteSpace = "";
     introText.style.minHeight = "";
     introText.style.maxWidth = "";
@@ -8404,7 +8417,7 @@ function storyDraw(a) {
   ic.fillStyle = blink ? "#ff5a4a" : "#5a2a28";
   ic.fillRect(148, gy - 82, 6, 4);
   for (let i = 0; i < 4; i++) {
-    const flick = c >= 2 ? (Math.sin(t * 9 + i * 2.3) > -0.1 + c * 0.25 ? 0.15 : 0.9) : 0.9;
+    const flick = c >= 2 ? (Math.sin(t * 9 + i * 2.3) > -0.1 + Math.min(c, 3) * 0.25 ? 0.15 : 0.9) : 0.9;
     ic.fillStyle = "rgba(255,226,140," + flick + ")";
     ic.fillRect(82 + i * 20, gy - 24, 11, 9);
   }
@@ -8425,7 +8438,7 @@ function storyDraw(a) {
     ic.moveTo(-8, -13);
     ic.quadraticCurveTo(0, -21, 8, -13);
     ic.stroke();
-    if (c === 3 || Math.sin(t * 2) > 0.6) {
+    if (c >= 3 || Math.sin(t * 2) > 0.6) {
       ic.fillStyle = "rgba(255,255,255,.9)";
       ic.fillRect(6, -18, 2, 2);
       ic.fillRect(5, -19, 4, 0.7);
@@ -8465,8 +8478,28 @@ function storyDraw(a) {
     ic.fillStyle = i === c ? "#ffd35d" : "#3a4a55";
     ic.fillRect(162 + i * 12, 22, 8, 3);
   }
+  ic.textAlign = "center";
+  ic.font = "bold 8px system-ui";
+  ic.fillStyle = "#ffd35d";
+  ic.fillText(STORY_CARDS[c][0], 180, 40);
+  if (c === 0) {
+    const fa = Math.max(0, Math.min(1, 1.6 - t * 0.28));
+    if (fa > 0) {
+      ic.globalAlpha = fa;
+      ic.font = "bold 26px system-ui";
+      ic.fillStyle = "#ffe3a0";
+      ic.fillText("DEEP ZERO", 180, 92);
+      ic.font = "bold 8px system-ui";
+      ic.fillStyle = "#8fb6c9";
+      ic.fillText("A CORE EXPEDITION", 180, 108);
+      ic.globalAlpha = 1;
+    }
+  }
+  ic.textAlign = "start";
+  introText.style.fontSize = "16px";
+  introText.style.color = "#e8f3f8";
   introText.style.whiteSpace = "pre-line";
-  introText.style.minHeight = "6em";
+  introText.style.minHeight = "7.5em";
   introText.style.maxWidth = "520px";
   introText.style.lineHeight = "1.45";
   introText.style.padding = "0 10px";
@@ -43703,7 +43736,21 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       "peakDps",
       "highHit",
       "prestiges",
+      "t500",
+      "tGuardian",
+      "tBreach",
+      "hardDepth",
+      "hardCredits",
+      "wkDepth",
+      "wkId",
+      ...Array.from({ length: 14 }, (_, i) => "wm" + i),
     ];
+    /* stats where a LOWER number is better (times) */
+    const ASC = { t500: 1, tGuardian: 1, tBreach: 1 };
+    const better = (k, v, old) => (ASC[k] ? !(old > 0) || v < old : v > (old || 0));
+    const sentOk = (k) => (ASC[k] ? sent[k] > 0 && sent[k] <= best[k] : sent[k] >= best[k]);
+    const WEEK = (t) => Math.floor(((t === undefined ? Date.now() : t) - 4 * 86400000) / 604800000);
+    const WNAMES = ["Multi-shot", "Blast pulse", "Homing missiles", "Arc lightning", "Reactor siphon", "Singularity", "Annihilation", "Bounce", "Railgun", "Freeze ray", "Gravity well", "Plasma lance", "Kamikaze", "Grenade launcher"];
     const read = (k, d) => {
       try {
         const v = JSON.parse(localStorage.getItem(k));
@@ -43862,14 +43909,20 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
           cand.endlessSecs = Number(s.endClock) || 0;
           cand.endlessDepth = Math.floor(s.depth) || 0;
         }
-        cand.deepest = Math.floor(r.depth) || 0;
+        if (s.mode !== "solo") cand.deepest = Math.floor(r.depth) || 0;
+        if (s.mode === "solo" && !s.endless) cand["wm" + s.chosen] = Math.floor(r.depth) || 0;
       }
       noteTotals(cand);
     }
     function noteTotals(cand) {
       cand = cand || {};
       if (s.creative) return;
-      cand.deepest = Math.max(cand.deepest || 0, Math.floor(s.best) || 0);
+      if (s.mode !== "solo") cand.deepest = Math.max(cand.deepest || 0, Math.floor(s.best) || 0);
+      else delete cand.deepest;
+      if (Array.isArray(s.hardHistory) && s.hardHistory.length) {
+        cand.hardDepth = Math.max(0, ...s.hardHistory.map((e) => Math.floor(Number(e.depth)) || 0));
+        cand.hardCredits = Math.max(0, ...s.hardHistory.map((e) => Number(e.credits) || 0));
+      }
       cand.totalCredits = Number(s.earned) || 0;
       cand.totalBlocks = Math.floor(s.broken) || 0;
       cand.bosses = Math.floor(s.bosses) || 0;
@@ -43877,7 +43930,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       let changed = false;
       for (const k of STATS) {
         const v = cand[k];
-        if (typeof v === "number" && isFinite(v) && v > (best[k] || 0)) {
+        if (typeof v === "number" && isFinite(v) && v > 0 && better(k, v, best[k])) {
           best[k] = v;
           changed = true;
         }
@@ -43894,7 +43947,14 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     const pending = () => {
       const out = {};
       if (!boardOpen()) return out;
-      for (const k of STATS) if (best[k] > 0 && !(sent[k] >= best[k])) out[k] = best[k];
+      for (const k of STATS) {
+        if (!(best[k] > 0) || sentOk(k)) continue;
+        if (k === "wkDepth" || k === "wkId") {
+          if (best.wkId !== WEEK()) continue;
+          out.wkId = best.wkId;
+          out.wkDepth = best.wkDepth;
+        } else out[k] = best[k];
+      }
       return out;
     };
 
@@ -44139,10 +44199,14 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       pageTimer = 0,
       pageData = { stats: {}, players: [], leaders: {}, total: 0 },
       sortKey = "deepest",
+      grp = "Campaign",
       loading = false;
+    const GROUPS = ["Campaign", "Speed", "Hard Core", "Endless", "Weapon Mastery", "Weekly", "Lifetime"];
+    const groupOf = (st, k) => (st[k] && st[k].group) || "Campaign";
     function fmtStat(k, v) {
       if (!v) return "-";
       const u = (pageData.stats[k] || {}).unit;
+      if (k === "wkId") return "week " + v;
       if (u === "m") return Math.floor(v).toLocaleString() + "m";
       if (u === "time") return clock(v);
       if (u === "int") return Math.floor(v).toLocaleString();
@@ -44192,7 +44256,27 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       const jn = joined();
       page.querySelector(".dzbJoin").style.display = jn ? "none" : "flex";
       page.querySelector(".dzbWho").textContent = "BUST-A-BLOCK · DEEP ZERO · " + (jn ? "you are " + cleanNick() : "not joined");
-      order.forEach((k) => {
+      const tabs = el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #1f6b52;width:100%" });
+      GROUPS.forEach((g) => {
+        if (!order.some((k) => groupOf(stats, k) === g)) return;
+        const on = g === grp;
+        const t = el("button", {
+          text: g,
+          style:
+            "min-height:38px;padding:6px 14px;border-radius:12px;cursor:pointer;font:400 13px 'Russo One',sans-serif;letter-spacing:.8px;border:1px solid " +
+            (on ? "#6fe3c0" : "#1f6b52") + ";background:" + (on ? "#14503e" : "#0a1c16") + ";color:" + (on ? "#eafff8" : "#8fcdb9"),
+        });
+        t.addEventListener("click", () => {
+          grp = g;
+          const first = order.find((k) => groupOf(stats, k) === g && stats[k].group !== "hidden");
+          if (first) sortKey = first;
+          renderPage();
+          loadPage();
+        });
+        tabs.appendChild(t);
+      });
+      chips.appendChild(tabs);
+      order.filter((k) => groupOf(stats, k) === grp && stats[k].group !== "hidden").forEach((k) => {
         const on = k === sortKey;
         const c = el("button", {
           text: stats[k].label,
@@ -44207,9 +44291,22 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         });
         chips.appendChild(c);
       });
+      const asc = !!(stats[sortKey] && stats[sortKey].asc);
+      const wkNow = pageData.week;
       const rows = pageData.players
-        .filter((p) => p.best && p.best[sortKey] > 0)
-        .sort((a, b) => b.best[sortKey] - a.best[sortKey] || String(a.nick).localeCompare(String(b.nick)));
+        .filter((p) => p.best && p.best[sortKey] > 0 && (sortKey !== "wkDepth" || p.best.wkId === wkNow))
+        .sort((a, b) => (asc ? a.best[sortKey] - b.best[sortKey] : b.best[sortKey] - a.best[sortKey]) || String(a.nick).localeCompare(String(b.nick)));
+      if (grp === "Weekly") {
+        const wi = window.dzWeeklyInfo ? window.dzWeeklyInfo() : null;
+        const card = el("div", { style: "margin:0 0 12px;padding:12px;border:1px solid #6fe3c0;border-radius:12px;background:#0b241c;text-align:left" }, [
+          el("div", { text: wi ? "WEEK " + wi.week + " · " + wi.weapon.toUpperCase() : "WEEKLY DIVE", style: "font:400 15px 'Russo One',sans-serif;color:#ffcf6b;letter-spacing:1px" }),
+          el("div", { text: "Everyone gets the same standard-issue kit, the same seeded rocks and one weapon. Dive as deep as you can; retry as often as you like, your best counts. Resets every Monday. Your career is not touched.", style: "font-size:12px;color:#9fe8d4;margin:6px 0 8px" }),
+        ]);
+        const pb = el("button", { text: "▶ PLAY THIS WEEK'S DIVE" + (wi && wi.mine ? " · your best " + wi.mine + "m" : ""), style: "padding:10px 16px;border-radius:12px;border:1px solid #ffe08a;background:linear-gradient(#f5c65a,#c98d1d);color:#1c1300;font:400 14px 'Russo One',sans-serif;cursor:pointer" });
+        pb.addEventListener("click", () => window.dzWeeklyStart && window.dzWeeklyStart());
+        card.appendChild(pb);
+        box.appendChild(card);
+      }
       const me = cleanNick().toLowerCase();
       const mine = !joined() ? -1 : rows.findIndex((p) => (cfg.pub ? p.pub === cfg.pub : String(p.nick).toLowerCase() === me));
       box.appendChild(el("div", { text: (stats[sortKey] || {}).label || "", style: "font:400 20px 'Russo One',sans-serif;color:#ffcf6b;letter-spacing:1px" }));
@@ -44224,6 +44321,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         return;
       }
       const top = rows[0].best[sortKey];
+      const frac = (v) => (asc ? top / v : v / top);
       const medal = ["🥇", "🥈", "🥉"];
       rows.slice(0, 100).forEach((p, i) => {
         const isMe = i === mine;
@@ -44239,7 +44337,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         if (sortKey === "deepest" && p.weapon) who.appendChild(el("div", { text: p.weapon, style: "font-size:11px;color:#7fa89b" }));
         row.appendChild(who);
         row.appendChild(el("div", { text: fmtStat(sortKey, p.best[sortKey]), style: "font:400 17px 'Russo One',sans-serif;color:#ffe08a" }));
-        row.appendChild(el("div", { style: "position:absolute;left:0;bottom:0;height:3px;width:" + Math.max(2, Math.round((p.best[sortKey] / top) * 100)) + "%;background:" + (isMe ? "#e0b95a" : "#2f8a69") }));
+        row.appendChild(el("div", { style: "position:absolute;left:0;bottom:0;height:3px;width:" + Math.max(2, Math.round(frac(p.best[sortKey]) * 100)) + "%;background:" + (isMe ? "#e0b95a" : "#2f8a69") }));
         box.appendChild(row);
       });
     }
@@ -44565,6 +44663,91 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       "#dzSkipAsk button.keep{background:#ffd35d;color:#1a1400;border-color:#ffd35d}",
     ].join("\n");
     document.head.appendChild(ui);
+
+    /* ---------- speed records: run clock to 500m, Guardian kill and planet breach ---------- */
+    const spd = { last: 0, d500: false, g: null, b: null };
+    const MINT = { t500: 15, tGuardian: 30, tBreach: 60 };
+    function noteSpeed(k, sec) {
+      sec = Math.round(sec * 10) / 10;
+      if (!(sec >= MINT[k])) return;
+      noteTotals({ [k]: sec });
+      setTimeout(push, 1500);
+    }
+    setInterval(() => {
+      try {
+        if ((typeof ghostChallenge !== "undefined" && ghostChallenge) || s.creative || s.mode !== "classic") return;
+        const sec = Number(damageStats().seconds) || 0;
+        if (s.dead || sec < spd.last) spd.d500 = false;
+        spd.last = sec;
+        if (spd.g === null) spd.g = !!s.guardianDefeated;
+        if (spd.b === null) spd.b = !!s.planetComplete;
+        if (s.dead) return;
+        if (!s.endless && !spd.d500 && s.depth >= 500) {
+          spd.d500 = true;
+          noteSpeed("t500", sec);
+        }
+        if (s.guardianDefeated && !spd.g) noteSpeed("tGuardian", sec);
+        if (s.planetComplete && !spd.b) noteSpeed("tBreach", sec);
+        spd.g = !!s.guardianDefeated;
+        spd.b = !!s.planetComplete;
+      } catch (e) {}
+    }, 400);
+
+    /* ---------- weekly dive: same seed, same kit for everyone, one new weapon per week ---------- */
+    function weeklyKit() {
+      const wk = WEEK(),
+        w = ((wk % 14) + 14) % 14;
+      const weapons = Array(14).fill(0);
+      weapons[w] = 10;
+      return {
+        wk,
+        w,
+        name: WNAMES[w],
+        g: {
+          format: "babghost",
+          version: 10,
+          weekly: wk,
+          seed: (Math.imul(wk, 2654435761) >>> 0) || 1,
+          start: {
+            money: 0, depth: 1, shards: 0, earned: 0, broken: 0, best: 1, runs: 0, bosses: 0, energy: 4, expeditions: 1,
+            mode: "solo", chosen: w, auto: true, dead: true,
+            u: Array(22).fill(12), p: [0, 0, 0, 0], weapons,
+          },
+          trace: [],
+          result: { depth: 0, credits: 0, blocks: 0, ticks: 0 },
+        },
+      };
+    }
+    window.dzWeeklyInfo = () => {
+      const k = weeklyKit();
+      return { week: k.wk, weapon: k.name, mine: best.wkId === k.wk ? best.wkDepth || 0 : 0 };
+    };
+    window.dzWeeklyStart = () => {
+      try {
+        if (!s.dead) return toast("Return to base first. The weekly dive starts from the workshop.");
+        closePage();
+        enterGhost(weeklyKit().g);
+      } catch (e) {
+        try {
+          toast(e.message);
+        } catch (x) {}
+      }
+    };
+    window.dzWeeklyDone = (res) => {
+      try {
+        const wk = WEEK(),
+          d = Math.floor(Number(res && res.depth)) || 0;
+        if (best.wkId !== wk) {
+          best.wkId = wk;
+          best.wkDepth = 0;
+        }
+        if (d > (best.wkDepth || 0)) {
+          best.wkDepth = d;
+          write(BEST, best);
+          setTimeout(push, 800);
+        }
+      } catch (e) {}
+    };
 
     /* ---------- hooks ---------- */
     const basePush = window.pushHistory;
@@ -44895,7 +45078,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         }
         return;
       }
-      if (document.getElementById("dzDispatch")) return;
+      if (document.getElementById("dzDispatch") || (window.dzPopBusy && window.dzPopBusy("coach"))) return;
       for (const st of STEPS) {
         if (t.done[st.id]) continue;
         if (st.when()) {
@@ -44962,13 +45145,13 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     { t: "Reach 100m for the Sniper", p: () => [reach(), 100], r: 4000, say: "A hundred metres. Please do not point it at the station." },
     { t: "Reach 150m for Air Strike", p: () => [reach(), 150], r: 9000, say: "Air Strike unlocked. We are told it is for rocks." },
     { t: "Reach 250m: prestige for a Fusion Core", p: () => [reach(), 250], r: 25000, say: "A prestige from here pays a Fusion Core. Do not ask what it fuses." },
-    { t: "Reach 500m: Weapon Mastery", p: () => [reach(), 500], r: 100000, say: "Five hundred metres. The Foreman never made it this far." },
+    { t: "Reach 500m: Endless", p: () => [reach(), 500], r: 100000, say: "Five hundred metres. The Foreman never made it this far." },
     { t: "Reach 1,000m: face the Guardian", p: () => [reach(), 1000], r: 500000, say: "Something down here does not like visitors." },
     { t: "Reach 2,500m", p: () => [reach(), 2500], r: 1500000, say: "Two and a half kilometres. The survey equipment has stopped giving numbers and started giving opinions." },
     { t: "Reach 5,000m", p: () => [reach(), 5000], r: 5000000, say: "Five kilometres. Halfway to the stop sign, as the maps say." },
     { t: "Reach 10,000m", p: () => [reach(), 10000], r: 15000000, say: "Ten thousand metres. Legal would like a word about the word \"contractor\"." },
     { t: "Reach 25,000m", p: () => [reach(), 25000], r: 40000000, say: "Halfway through the planet. The station has stopped sending bonuses and started sending thoughts and prayers." },
-    { t: "Reach 50,000m: breach the planet", p: () => [reach(), 50000], r: 100000000, say: "Fifty thousand metres. The planet is breached. Endless waits for anyone who finishes a Hard Core run." },
+    { t: "Reach 50,000m: breach the planet", p: () => [reach(), 50000], r: 100000000, say: "Fifty thousand metres. The planet is breached. Weapon Mastery waits for anyone who escapes a planet in Hard Core." },
   ];
   let chip = null;
   function ensureChip() {
@@ -45026,6 +45209,18 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   let lastDepth = null, lastBosses = null, lastMoney = null;
   function banner(text, sub, kind) {
     if (lowFx()) return;
+    if (window.dzPopBusy && window.dzPopBusy("banner")) {
+      const q = (window.dzBannerQ = window.dzBannerQ || []);
+      if (q.length < 6) q.push([text, sub, kind]);
+      if (!window.dzBannerPump)
+        window.dzBannerPump = setInterval(() => {
+          if (!window.dzBannerQ.length) return;
+          if (window.dzPopBusy("banner")) return;
+          const a = window.dzBannerQ.shift();
+          banner(a[0], a[1], a[2]);
+        }, 300);
+      return;
+    }
     css();
     const old = $("dzBanner");
     if (old) old.remove();
@@ -45152,7 +45347,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       text: "65 metres: past the last good survey. The previous contractor's logs stop around here. We're sure it's a data-entry issue. Auto Pilot is available now: it aims for you, so one of us can stop worrying.",
       when: () => reach() >= 65 },
     { id: "hard70", act: 3, from: "Station Control",
-      text: "Fourteen bosses down. HARD CORE is now offered, at the top of the screen. It pays 1,000,000,000,000 credits and one final workshop session, then your next expedition is your last. The result goes in the local Hall of Fame. Finishing it opens Endless. It is optional, and it is not subtle.",
+      text: "Fourteen bosses down. HARD CORE is now offered, at the top of the screen. It pays 1,000,000,000,000 credits and one final workshop session, then your next expedition is your last. The result goes in the local Hall of Fame. Escaping a planet in it opens Weapon Mastery. It is optional, and it is not subtle.",
       when: () => (s.bosses || 0) >= 14 },
     { id: "drill", act: 3, from: "Cargo Log",
       text: "That lost drill has an employee number etched on it. It matches yours. HR says this is a clerical error. HR has been saying that a lot lately.",
@@ -45170,7 +45365,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       text: "Third extraction. We've stopped sending the welcome packet. You know where the shaft is.",
       when: () => (s.runs || 0) >= 3 },
     { id: "d500", act: 4, from: "Station Control",
-      text: "500 metres. Weapon Mastery is unlocked on the main menu. Also, you are halfway to the Guardian, by our maps. Our maps also say the Guardian is a lake. Please do not rely on our maps.",
+      text: "500 metres. Endless is unlocked on the main menu. Also, you are halfway to the Guardian, by our maps. Our maps also say the Guardian is a lake. Please do not rely on our maps.",
       when: () => reach() >= 500 },
     { id: "d1000", act: 5, from: "Station Control",
       text: "1,000 metres. Something large is down there that is not on the survey. The sensors call it the Guardian. We asked the sensors to be less dramatic. They declined.",
@@ -45310,7 +45505,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         }
         return;
       }
-      if (card || $("dzCoach")) return;
+      if (card || $("dzCoach") || (window.dzPopBusy && window.dzPopBusy("dispatch"))) return;
       for (const b of BEATS) {
         if (t.seen[b.id]) continue;
         let ok = false;
@@ -45635,7 +45830,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V1.7.0";
+  const VER="V1.8.0";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -45713,7 +45908,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 })();
 </script>
 <script id="dz150">
-/* V1.7.0: achievement rewards, faster descent, centred achievement popups, away-time safety net, screenshot snapshot */
+/* V1.8.0: achievement rewards, faster descent, centred achievement popups, away-time safety net, screenshot snapshot */
 (function(){
   const $=(id)=>document.getElementById(id);
   const css=document.createElement("style");
@@ -45723,10 +45918,11 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
    "html body #v4notice svg{width:56px!important;height:56px!important}"+
    "html body #v4notice .rw{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #d8ad6577;color:#9ff0c4;font-size:13px;font-weight:700;line-height:1.35}"+
    "html body #v4notice .rw:before{content:'UNLOCKS · ';color:#ffd98a;font-size:10px;letter-spacing:.1em}"+
+   "html body #v4notice{cursor:pointer}html body #v4notice .tapx{display:block;margin-top:10px;font-style:normal;font-size:10px;letter-spacing:.14em;color:#ffd98a;opacity:.85;animation:dzTapPulse 1.6s ease-in-out infinite}@keyframes dzTapPulse{0%,100%{opacity:.4}50%{opacity:1}}"+
    ".trophySlot .rwl{display:block;margin-top:3px;color:#9ff0c4;font-size:10px}.trophySlot.earned .rwl{color:#b9ffd8}";
   document.head.appendChild(css);
   const nm=$("v4notice");
-  if(nm)nm.addEventListener("click",()=>{try{nt=0;}catch(e){}});
+  if(nm){nm.addEventListener("click",()=>{try{nt=0;}catch(e){}nm.hidden=true;});window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!nm.hidden){nt=0;nm.hidden=true;}},true);}
 
   /* ---- descent speed: every depth achievement up to 250m makes layers drop faster ---- */
   const lenAt=(m)=>Math.max(0.02,0.5*Math.pow(0.88,Math.min(25,Math.floor(m/10))));
@@ -45834,7 +46030,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V1.7.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V1.8.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -45850,7 +46046,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 })();
 </script>
 <script id="dz160">
-/* V1.7.0: Player stats screen (Menu -> Player) */
+/* V1.8.0: Player stats screen (Menu -> Player) */
 (function(){
   const $=(id)=>document.getElementById(id);
   const css=document.createElement("style");
@@ -45941,4 +46137,17 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   window.dzPlayer=open;
 })();
 </script>
-</body></html>
+<script id="dz180">
+/* V1.8.0: one popup at a time. Achievements, dispatches, tutorial cards and banners wait their turn. */
+(function(){
+  const SEL={ach:"#v4notice:not([hidden])",coach:"#dzCoach",dispatch:"#dzDispatch",banner:"#dzBanner",goal:"#dzGoal"};
+  let clearAt=0,was=false;
+  function any(){for(const k in SEL)if(document.querySelector(SEL[k]))return true;return false;}
+  setInterval(()=>{const a=any();if(was&&!a)clearAt=performance.now();was=a;},60);
+  /* true while another popup is showing, plus a short pause after one closes so they never stack or flash together */
+  window.dzPopBusy=function(kind){
+    for(const k in SEL){if(k===kind)continue;if(document.querySelector(SEL[k]))return true;}
+    return performance.now()-clearAt<350;
+  };
+})();
+</script></body></html>

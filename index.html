@@ -3374,7 +3374,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "♪ Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.9.2");
+    const ver = mk("div", null, "Version V1.9.3");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -6932,55 +6932,88 @@ function resumeOffline() {
   try {
     hitWeapon = pending.weapon;
     hitHead = 0;
+    /* Time away runs at a quarter of live pace. A few layers are really mined and stand in for the metres
+       around them, so eight hours costs a phone very little. Each hit is a whole kill: splitting the armor
+       bonus off and letting hit() add it back left slivers that stalled the old version for good. */
+    const PACE = 0.25, dps = pending.dps * PACE, fastest = (PACE * 180) / (3 * CELL);
+    const stride = Math.max(1, Math.ceil((elapsed * fastest) / 250));
+    const series = (r, n) => (r === 1 ? n : (Math.pow(r, n) - 1) / (r - 1));
+    /* what one mined layer gained, scaled up to the metres it stands for, without overflowing */
+    const scaled = (before, after, times) => (after > before ? Math.min(1e307, before + (after - before) * Math.min(times, 1e300)) : after);
     while (
-      left > 0 &&
+      left > 1e-6 &&
       !s.dead &&
       !guardianPending() &&
       !s.finalPending &&
       !(finalEligible17() && s.depth >= 50000) &&
-      steps++ < 400000 &&
+      steps++ < 4000 &&
       performance.now() - t0 < 2500
     ) {
       let live = blocks.filter((b) => b.h > 0);
       if (!live.length) {
-        if (boss()) s.bosses = Math.max(s.bosses, Math.floor(s.depth / 5));
         if (!reactorAdvance238()) break;
         layer();
         continue;
       }
-      let candidates = live.filter((b) => b.battery);
-      let b =
-        s.energy < cap() * 0.3 && candidates.length
-          ? candidates.reduce((a, b) => (a.h < b.h ? a : b))
-          : live.reduce((a, b) =>
-              (b.core ? 25 : b.rare ? 3 : 1) / Math.max(1, b.h) >
-              (a.core ? 25 : a.rare ? 3 : 1) / Math.max(1, a.h)
-                ? b
-                : a,
-            );
-      let dt = Math.min(left, b.h / pending.dps),
-        drain = s.depth > 40 || s.u[6] > 2 ? reactorDrain17() : 0;
-      if (drain) dt = Math.min(dt, s.energy / drain);
-      s.energy = Math.max(0, s.energy - dt * drain);
-      damageStats().seconds += dt;
-      left -= dt;
+      const bonus = (b) => (b.armor || b.core ? 1 + s.u[9] * 0.18 : 1);
+      /* past 500m the live mine moves three rows per metre, not a whole screen */
+      const share = s.depth > 500 ? Math.min(1, 3 / rows) : 1;
+      const hp = live.reduce((a, b) => a + b.h / bonus(b), 0) * share;
+      const perMetre = Math.max(hp / dps, 1 / fastest);
+      const drain = s.depth > 40 || s.u[6] > 2 ? reactorDrain17() : 0;
+      if (left < perMetre) {
+        /* not enough time for the whole layer: chip at it */
+        let budget = (dps * left) / share;
+        for (const b of live) {
+          if (budget <= 0 || s.dead) break;
+          const whole = b.h / bonus(b);
+          hit(b, budget >= whole ? b.h : budget, true, pending.weapon, 0);
+          budget -= whole;
+        }
+        s.energy = Math.max(0, s.energy - left * drain);
+        left = 0;
+        reactorShutdown236();
+        break;
+      }
+      /* how many metres this layer stands for */
+      const hard = s.depth < 2901 && hp / dps > 1 / fastest ? 1.22 : 1;
+      let n = Math.min(
+        stride,
+        hard > 1
+          ? Math.floor(Math.log1p(((hard - 1) * left) / perMetre) / Math.log(hard))
+          : Math.floor(left / perMetre),
+      );
+      if (s.depth % 5 === 0) n = 1;
+      if (!s.guardianDefeated && s.depth < 1000) n = Math.min(n, 1000 - s.depth);
+      if (finalEligible17()) n = Math.min(n, 50000 - s.depth);
+      n = Math.max(1, n);
+      const from = s.depth, m0 = s.money, earned0 = s.earned, c0 = offlineCredits176, b0 = s.broken,
+        o0 = [...(s.ores || [])], e0 = s.energy;
+      for (const b of live) if (b.h > 0 && !s.dead) hit(b, b.h, true, pending.weapon, 0);
+      if (s.dead) break;
+      const spent = (e0 - s.energy) * share;
+      if (spent > 0) {
+        const transit = reactorTransit238(from, s.u[7], fm(1));
+        n = Math.min(n, Math.max(1, Math.floor(e0 / (spent + transit + (drain * 1) / fastest))));
+      }
+      const value = share * series(from < 4801 ? 1.12 : 1, n);
+      s.money = scaled(m0, s.money, value);
+      s.earned = scaled(earned0, s.earned, value);
+      offlineCredits176 = scaled(c0, offlineCredits176, value);
+      s.broken = b0 + Math.round((s.broken - b0) * share * n);
+      if (s.ores) s.ores = s.ores.map((v, i) => (o0[i] || 0) + Math.round((v - (o0[i] || 0)) * share * n));
+      const time = Math.min(left, Math.max(n / fastest, (hp / dps) * series(hard, n)));
+      left -= time;
+      damageStats().seconds += time;
+      s.energy = Math.max(0, Math.min(cap(), e0 - spent * n - drain * time));
       if (reactorShutdown236()) break;
-      let damage = Math.min(b.h, pending.dps * dt);
-      if (damage >= b.h * (1 - 1e-12)) damage = b.h;
-      hit(b, damage / (b.armor || b.core ? 1 + s.u[9] * 0.18 : 1), true, pending.weapon, 0);
-      if (s.energy <= 0) s.dead = true;
-      if (dt <= 0) break;
+      let moved = 0;
+      while (moved < n && reactorAdvance238()) moved++;
+      s.best = Math.max(s.best, s.depth);
+      if (moved < n) break;
+      layer();
     }
-    if (
-      !s.dead &&
-      !guardianPending() &&
-      !s.finalPending &&
-      !(finalEligible17() && s.depth >= 50000) &&
-      blocks.every((b) => b.h <= 0)
-    ) {
-      if (boss()) s.bosses = Math.max(s.bosses, Math.floor(s.depth / 5));
-      if (reactorAdvance238()) layer();
-    }
+    if (s.depth > before.depth) s.bosses = Math.max(s.bosses, Math.floor((s.depth - 1) / 5));
   } finally {
     offlineBusy = false;
   }
@@ -45911,7 +45944,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V1.9.2";
+  const VER="V1.9.3";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46111,7 +46144,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V1.9.2",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V1.9.3",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46587,7 +46620,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 /* V1.9.1: save backup, banner popups, fixed control slots, sound default, crash reports */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VER = "V1.9.2";
+  const VER = "V1.9.3";
 
   const css = document.createElement("style");
   css.textContent =

@@ -166,6 +166,10 @@ try {
     s.bosses=8;s.weaponFinds={7:true};render();await tick();return{merged,after,awake:!!omegaGroup(7),stillAsleepText:/Asleep/.test(panel())}})()`);
   check('a fusion survives prestige and wakes when its weapon is found again', fusion.merged === '-1+7' && fusion.after.kept === '-1+7' && fusion.after.cores === 1 && fusion.after.asleep && fusion.after.shown && fusion.after.offered === 0 && fusion.awake && !fusion.stillAsleepText, fusion);
 
+  /* eight hours away with Armor piercing bought: it must not stall on a sliver of armored rock, nor beat a quarter of live pace */
+  const gone = await run(`(()=>{const go=(dps)=>{s.u=s.u.map((_,i)=>v10UpgradeCap(i));s.omegaGroups=[];s.guardianDefeated=true;s.guardianFinished=true;s.dead=false;s.finalPending=false;s.depth=100;s.energy=cap();layer();delete s.focusAway;s.offlinePending={at:Date.now()-8*3600e3,dps,weapon:-1};resumeOffline();document.getElementById('offlineReport').hidden=true;return s.depth-100};return{gained:go(1e262),most:Math.round(8*3600*.25*180/(3*CELL)),money:s.money}})()`);
+  check('eight hours away moves a quarter of live pace', gone.gained > gone.most * 0.95 && gone.gained <= gone.most + 1 && Number.isFinite(gone.money) && gone.money >= 0, gone);
+
   const sw = await run(`(async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return 'website copy only';const r=await Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,8000))]);if(!r)return 'no worker';const c=await caches.open('bab-page-v1');return (await c.keys()).length})()`);
   if (sw === 'website copy only') console.log('  skip  offline support (this copy was not built for the website)');
   else {

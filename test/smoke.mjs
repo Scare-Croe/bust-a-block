@@ -137,6 +137,11 @@ try {
   check('tips only name menu items that exist (' + named.length + ' found)', named.length > 0 && !wrong.length, wrong);
   check('Multi-shot tip matches the game (starts on)', !/starts OFF/.test(source) && (await run('multiOn()')) === true);
   check('menu has backup and restore', has('Back up my saves') && has('Restore a backup'));
+  /* one home for each thing: one skin picker, display switches and erase in the menu, none of them in Records */
+  for (let i = 0; i < 20 && !(await run(`!!document.querySelector('#v16menu [data-qol]')`)); i++) await sleep(200);
+  const tidy = await run(`({pickers:document.querySelectorAll('#v16menu .skPick').length,switches:document.querySelectorAll('#v16menu [data-cos],#v16menu [data-qol]').length,erase:!!document.querySelector('#v16menu #dzErase')})`);
+  check('the menu has one skin picker, the display switches and the erase button', tidy.pickers === 1 && tidy.switches === 5 && tidy.erase, tidy);
+  check('Records holds no settings or account buttons', !/id="(cosBox|qolBox|reset)"/.test(source));
   const layout = await run(`(()=>{const v=${shown};const o={};for(const id of ['scopeToggle','auto','menuBtn','kami','pilot']){const e=document.getElementById(id);if(e&&v(e)){const r=e.getBoundingClientRect();o[id]=Math.round(r.left)+','+Math.round(r.top)}}return o})()`);
   check('control buttons do not sit on top of each other', new Set(Object.values(layout)).size === Object.keys(layout).length, layout);
   check('nickname is not asked in the middle of a run', await run(`!document.querySelector('#dzBoardGate')`));

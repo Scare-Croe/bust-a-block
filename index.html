@@ -3374,7 +3374,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "♪ Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V2.0.0");
+    const ver = mk("div", null, "Version V2.0.1");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -5807,7 +5807,7 @@ function render() {
             fusionPanel() +
             fusionUpgradeHTML() +
             researchHTML()
-          : '<div class="wide" id="records"></div><div class="wide" id="smartBox"></div><div class="wide" id="histBox"></div><div class="wide" id="cosBox"></div><div class="wide" id="qolBox"></div><div class="wide" id="sparkBox"></div><div class="wide" id="boardBox"></div><button class="wide" id="reset">Erase all progress</button>';
+          : '<div class="wide" id="records"></div><div class="wide" id="smartBox"></div><div class="wide" id="histBox"></div><div class="wide" id="sparkBox"></div>';
   update();
 }
 $("panel").onclick = (e) => {
@@ -42216,8 +42216,8 @@ html.sk23 #weaponReadout {
       const p = picker();
       a ? a.after(p) : w.append(p);
     }
-    const g = document.querySelectorAll("#v16menu .consoleGroup")[2];
-    if (g && !g.querySelector(".skPick")) g.append(picker());
+    const g = [...document.querySelectorAll("#v16menu .consoleGroup")].find((x) => (x.querySelector("h3")?.textContent || "").trim() === "Sound & display");
+    if (g && !document.querySelector("#v16menu .skPick")) g.append(picker());
   }
   let cat = null;
   function setCat(c) {
@@ -42475,7 +42475,7 @@ html.sk23 body #androidHud #runControls button,html.sk23 body #androidHud #runCo
 html.sk23 body #weaponDock button[data-fusion-slot]{order:-1!important}
 html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
 @media(orientation:landscape) and (max-height:700px){html.sk23 body.combat #androidHud #stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:48px!important;height:100px!important;min-height:100px!important;max-height:100px!important}html.sk23 body.combat #androidHud #stats>div{height:48px!important;min-height:48px!important;max-height:48px!important}}
-</style><style>#exportSave,#importSave{display:none!important}</style><style>.dzWorldProgress{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:5px 0;font-size:11px;letter-spacing:.04em}.dzWorldProgress span,.dzWorldProgress strong{border:1px solid #7196a788;border-radius:5px;padding:3px 6px;color:inherit}.dzWorldProgress strong{color:#f1cf80;border-color:#c9a85c88;font-weight:800}</style><script>
+</style><style>#dataTools,#exportSave,#importSave{display:none!important}</style><style>.dzWorldProgress{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:5px 0;font-size:11px;letter-spacing:.04em}.dzWorldProgress span,.dzWorldProgress strong{border:1px solid #7196a788;border-radius:5px;padding:3px 6px;color:inherit}.dzWorldProgress strong{color:#f1cf80;border-color:#c9a85c88;font-weight:800}</style><script>
 (() => {
   /* ===== SKINS STUDIO (demo): cosmetic skins with unlock rules, live preview, per-slot equip =====
    Cosmetic only: nothing here touches damage, HP, timing, costs or the game's save. */
@@ -42746,6 +42746,7 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
 #skStudio .card.lock{opacity:.78}
 #skStudio .sw{height:22px;border-radius:7px;margin-bottom:6px;border:1px solid #ffffff33}
 #skStudio .nm{font-weight:700;font-size:12.5px}
+#skStudio .card .nm,#skStudio .card .rq{white-space:normal!important;overflow-wrap:break-word;word-break:normal;line-height:1.3}
 #skStudio .rq{font-size:11px;color:#8fb0d8;margin-top:2px}
 #skStudio .tag{position:absolute;top:6px;right:7px;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;background:#1f3b2a;color:#9cf0b0}
 #skStudio .card.lock .tag{background:#3a2430;color:#ff9db0}
@@ -43022,7 +43023,7 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
 })();
 </script><script id="fitButtons2352">
 (()=>{const originals=new WeakMap(), pending=new Set();let frame=0;const selector='button';
-function fit(b){if(!b.isConnected||!b.clientWidth||!b.clientHeight)return;const compact=b.hasAttribute('data-compact');if(!compact)return;let o=originals.get(b);if(!o){o={font:b.style.getPropertyValue('font-size'),priority:b.style.getPropertyPriority('font-size')};originals.set(b,o);ro.observe(b)}
+function fit(b){if(!b.isConnected||!b.clientWidth||!b.clientHeight||b.closest('#skStudio .card,.skPick'))return;const compact=b.hasAttribute('data-compact');if(!compact)return;let o=originals.get(b);if(!o){o={font:b.style.getPropertyValue('font-size'),priority:b.style.getPropertyPriority('font-size')};originals.set(b,o);ro.observe(b)}
 if(o.font)b.style.setProperty('font-size',o.font,o.priority);else b.style.removeProperty('font-size');b.style.removeProperty('--fitCompact');const base=parseFloat(getComputedStyle(b,compact?'::after':null).fontSize)||12;const kids=[...b.querySelectorAll('b,small,span,strong')];for(const k of kids){if(k.dataset.fitSize){k.style.removeProperty('font-size');delete k.dataset.fitSize}}const sizes=kids.map(k=>parseFloat(getComputedStyle(k).fontSize)||base);for(let scale=1;scale>=.48;scale-=.06){if(scale<1){if(compact)b.style.setProperty('--fitCompact',Math.max(6,base*scale)+'px');else b.style.setProperty('font-size',Math.max(6,base*scale)+'px','important');kids.forEach((k,i)=>{k.style.setProperty('font-size',Math.max(6,sizes[i]*scale)+'px','important');k.dataset.fitSize='1'})}if(b.scrollWidth<=b.clientWidth+1&&b.scrollHeight<=b.clientHeight+1&&kids.every(k=>k.scrollWidth<=k.clientWidth+1||getComputedStyle(k).display==='inline'))break;}}
 function queue(b){if(b&&b.matches(selector))pending.add(b);if(!frame)frame=requestAnimationFrame(()=>{frame=0;const batch=[...pending];pending.clear();batch.forEach(fit)})}const ro=new ResizeObserver(es=>es.forEach(e=>queue(e.target)));function all(){document.querySelectorAll(selector).forEach(queue)}new MutationObserver(ms=>{for(const m of ms){const e=m.target.nodeType===1?m.target:m.target.parentElement;queue(e?.closest(selector));for(const n of m.addedNodes)if(n.nodeType===1){queue(n);n.querySelectorAll(selector).forEach(queue)}}}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['data-compact','hidden','class']});window.addEventListener('resize',all);document.fonts?.ready.then(all);all();})();
 </script><script id="btnFit2356">(function(){
@@ -43031,7 +43032,7 @@ const pad=cs=>parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight);
 function tw(e){const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width}
 function shrink(e,avail,floor,self){e.style.setProperty('white-space','nowrap','important');e.style.removeProperty('font-size');e.style.removeProperty('letter-spacing');let fs=parseFloat(getComputedStyle(e).fontSize)||12,n=0;if(tw(e)>avail+.5)e.style.setProperty('letter-spacing','0','important');while((tw(e)>avail+.5||(self&&e.scrollWidth>e.clientWidth+.5))&&fs>floor&&n++<50){fs-=.5;e.style.setProperty('font-size',fs+'px','important')}}
 function fitOne(b){
- if(!b.isConnected||!vis(b)||b.classList.contains('upgrade')||b.hasAttribute('data-compact'))return;
+ if(!b.isConnected||!vis(b)||b.classList.contains('upgrade')||b.hasAttribute('data-compact')||b.closest('#skStudio .card,.skPick'))return;
  const cs=getComputedStyle(b);const avail=b.clientWidth-pad(cs);if(avail<8)return;
  const direct=[...b.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());
  if(direct&&!/\n/.test(b.textContent)&&!/^pre/.test(cs.whiteSpace)){shrink(b,avail,6.5,true)}
@@ -43443,6 +43444,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     true,
   );
   window.dzCosmetics = o;
+  window.dzCosRows = () => [["tint", "Field tint", TINTS[o.tint][0]], ["glow", "Depth glow", o.glow ? "ON" : "OFF"], ["floaters", "Credit floaters", o.floaters ? "ON" : "OFF"]];
 })();
 </script>
 <script id="dzQol240">
@@ -43664,6 +43666,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     }
   }
   /* ---- settings + sparkline ---- */
+  window.dzQolRows = () => [["hud", "Run HUD", o.hud ? "ON" : "OFF"], ["miles", "Depth milestones", o.miles ? "ON" : "OFF"]];
   function qolHTML() {
     return (
       '<b>QUALITY OF LIFE</b><button class="wide" data-qol="hud">Run HUD: ' +
@@ -44512,6 +44515,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
               text: "Pick a category to see its ranking. Records are each player's personal best and only ever go up. Updates every 15 seconds. Scores are reported by each player's own game.",
               style: "margin-top:12px;font-size:12px;color:#7fa89b;text-align:left",
             }),
+            el("div", { id: "boardBox", style: "margin-top:18px;text-align:left" }),
           ]),
         ],
       );
@@ -44568,11 +44572,8 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         });
         return b;
       };
-      box.appendChild(el("b", { text: "LEADERBOARD" }));
+      box.appendChild(el("b", { text: "YOUR ENTRY" }));
       box.appendChild(el("div", { id: "dzBoardWho", style: "margin:4px 0;font-size:13px" }));
-      const openBtn = mk("Open the leaderboard", openBoard);
-      openBtn.id = "dzBoardBoxOpen";
-      box.appendChild(openBtn);
       box.appendChild(mk("Change nickname", () => openGate()));
       const jb = mk("Leave the leaderboard", () => (joined() ? leave() : openGate()));
       jb.id = "dzBoardBoxJoin";
@@ -44591,7 +44592,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       box.appendChild(el("div", { id: "dzBoardStatus", style: "font-size:12px;margin:4px 0", text: lastMsg }));
       box.appendChild(
         el("small", {
-          text: "Only personal bests are sent, automatically after each finished run: deepest dive, longest endless run, best expedition, lifetime totals, bosses, DPS and similar. The leaderboard opens as its own page inside the game.",
+          text: "Only personal bests are sent, automatically after each finished run: deepest dive, longest endless run, best expedition, lifetime totals, bosses, DPS and similar.",
         }),
       );
       refreshBox();
@@ -45222,13 +45223,13 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       const b = document.createElement("button");
       b.id = "dzTipsBtn";
       b.className = "wide";
-      const paint = () => (b.textContent = s.tut && s.tut.off ? "Tips: OFF · tap to replay all" : "Tips: ON · tap to replay all");
+      const paint = () => (b.textContent = "Replay tutorial tips");
       paint();
       b.onclick = () => {
         s.tut = { done: {}, off: false, replay: true };
         try { save(); } catch (e) {}
         if (window.toast) toast("Tips will show again");
-        paint();
+        if (window.dzPaintToggles) window.dzPaintToggles();
       };
       host.appendChild(b);
     } catch (e) {}
@@ -45995,7 +45996,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       b.onclick=()=>{set(!get());try{save();}catch(e){}paint();};
       btns.push([b,label,get]);grp.appendChild(b);
     }
-    paint();
+    paint();window.dzPaintToggles=paint;
     const last=list.querySelector(".consoleGroup:last-of-type");
     list.insertBefore(grp,last&&last.previousElementSibling?last:null);
     new MutationObserver(paint).observe(m,{attributes:true,attributeFilter:["hidden"]});
@@ -46008,7 +46009,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V2.0.0";
+  const VER="V2.0.1";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46208,7 +46209,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V2.0.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V2.0.1",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46461,7 +46462,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     };
     kids().forEach((c) => {
       if (c.classList.contains("dzHero")) { c.style.order = 0; c.style.gridColumn = "1 / -1"; }
-      else if (c.classList.contains("dzBtn") && has(c, "CONTINUE")) set(c, "career", 2, 0);
+      else if (c.dataset.a === "cont") set(c, "career", 2, 0);
       else if (c.classList.contains("dzBtn") && has(c, "NEW CAREER")) set(c, "career", 3, 0);
       else if (c.classList.contains("dzCareerStats")) set(c, "career", 4, 1);
       else if (c.id === "dzBoardOpen") {
@@ -46684,7 +46685,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 /* V1.9.1: save backup, banner popups, fixed control slots, sound default, crash reports */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VER = "V2.0.0";
+  const VER = "V2.0.1";
 
   const css = document.createElement("style");
   css.textContent =
@@ -46876,7 +46877,62 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   }, 500);
 })();
 </script>
-<style id="shardUi">html body #stats#stats#stats>div.dzShardCell.dzShardCell{display:none!important}html body #stats#stats#stats,html.sk23.pageShop body:not(.combat) #androidHud #stats#stats,html.sk23 body.combat #androidHud #stats#stats{grid-template-columns:0.8fr 1.5fr 1fr!important}</style><script id="dzGate">
+<style id="shardUi">html body #stats#stats#stats>div.dzShardCell.dzShardCell{display:none!important}html body #stats#stats#stats,html.sk23.pageShop body:not(.combat) #androidHud #stats#stats,html.sk23 body.combat #androidHud #stats#stats{grid-template-columns:0.8fr 1.5fr 1fr!important}</style><script id="dzMenu201">
+/* V2.0.1: display switches sit under Sound & display, erasing sits with the save tools */
+(function () {
+  const group = (n) => [...document.querySelectorAll("#v16menu .consoleGroup")].find((x) => (x.querySelector("h3")?.textContent || "").trim() === n);
+  const set = (b, t) => { if (b.textContent !== t) b.textContent = t; };
+  function row(host, attr, key, before) {
+    let b = host.querySelector("[data-" + attr + '="' + key + '"]');
+    if (!b) {
+      b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-" + attr, key);
+      host.insertBefore(b, before || null);
+    }
+    return b;
+  }
+  function erase() {
+    let why = "";
+    if (ghostChallenge) why = "Leave the ghost arena first.";
+    else if (!s.dead || s.hardState === "finished" || s.hardState === "prep") why = "Finish or escape this expedition first, then erase.";
+    if (why) return toast(why);
+    if (!confirm("Permanently erase this career's progress? Your other careers are not touched.")) return;
+    const history = s.hardHistory || [], endless = s.endless;
+    s = fresh();
+    s.endless = endless;
+    s.hardHistory = history;
+    $("mode").value = s.mode;
+    $("chosen").value = s.chosen;
+    $("chosen").disabled = true;
+    pulse = 0;
+    layer();
+    tab = "up";
+    document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x.dataset.tab === tab));
+    render();
+    update();
+    save();
+  }
+  setInterval(() => {
+    const snd = group("Sound & display");
+    if (snd && window.dzCosRows && window.dzQolRows) {
+      const at = snd.querySelector(".skPick");
+      for (const [k, label, v] of window.dzCosRows()) set(row(snd, "cos", k, at), label + ": " + v);
+      for (const [k, label, v] of window.dzQolRows()) set(row(snd, "qol", k, at), label + ": " + v);
+    }
+    const saves = group("Save backup");
+    if (saves && !saves.querySelector("#dzErase")) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.id = "dzErase";
+      b.textContent = "Erase this career";
+      b.addEventListener("click", erase);
+      saves.appendChild(b);
+    }
+  }, 300);
+})();
+</script>
+<script id="dzGate">
 /* V2.0.0: the last rock only takes damage once every weapon is merged and awake */
 (function () {
   window.dzOmegaReady = () => { const g = omegaGroup(-1); return !!g && g.parts.length === fusionWeapons.length; };

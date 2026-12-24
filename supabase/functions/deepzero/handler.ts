@@ -44,7 +44,7 @@ const NICK_RE = /^[A-Za-z0-9 _.\-]{3,16}$/;
 const PID_RE = /^[a-f0-9]{16,64}$/;
 
 export const STATS: Record<string, { label: string; unit: string; int?: boolean; max: number }> = {
-  deepest: { label: 'Deepest dive', unit: 'm', int: true, max: 100000 },
+  deepest: { label: 'Deepest dive', unit: 'm', int: true, max: 1e7 },
   endlessSecs: { label: 'Longest endless run', unit: 'time', max: 1e8 },
   endlessDepth: { label: 'Deepest endless dive', unit: 'm', int: true, max: 1e7 },
   runSecs: { label: 'Longest expedition', unit: 'time', max: 1e8 },

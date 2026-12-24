@@ -46,7 +46,7 @@ const NICK_RE = /^[A-Za-z0-9 _.\-]{3,16}$/;
 const PID_RE = /^[a-f0-9]{16,64}$/;
 
 const STATS: Record<string, { label: string; unit: string; int?: boolean; max: number; min?: number; asc?: boolean; group?: string }> = {
-  deepest: { label: 'Deepest dive', unit: 'm', int: true, max: 100000, group: 'Campaign' },
+  deepest: { label: 'Deepest dive', unit: 'm', int: true, max: 1e7, group: 'Campaign' },
   endlessSecs: { label: 'Longest endless run', unit: 'time', max: 1e8, group: 'Endless' },
   endlessDepth: { label: 'Deepest endless dive', unit: 'm', int: true, max: 1e7, group: 'Endless' },
   runSecs: { label: 'Longest expedition', unit: 'time', max: 1e8, group: 'Campaign' },
@@ -56,7 +56,7 @@ const STATS: Record<string, { label: string; unit: string; int?: boolean; max: n
   t500: { label: 'Fastest to 500m', unit: 'time', max: 1e6, min: 15, asc: true, group: 'Speed' },
   tGuardian: { label: 'Fastest Guardian kill', unit: 'time', max: 1e7, min: 30, asc: true, group: 'Speed' },
   tBreach: { label: 'Fastest planet breach', unit: 'time', max: 1e7, min: 60, asc: true, group: 'Speed' },
-  hardDepth: { label: 'Deepest Hard Core run', unit: 'm', int: true, max: 100000, group: 'Hard Core' },
+  hardDepth: { label: 'Deepest Hard Core run', unit: 'm', int: true, max: 1e7, group: 'Hard Core' },
   hardCredits: { label: 'Best Hard Core credits', unit: 'num', max: 1e290, group: 'Hard Core' },
   wm0: { label: 'Mastery: Multi-shot', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
   wm1: { label: 'Mastery: Blast pulse', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
@@ -72,7 +72,7 @@ const STATS: Record<string, { label: string; unit: string; int?: boolean; max: n
   wm11: { label: 'Mastery: Plasma lance', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
   wm12: { label: 'Mastery: Kamikaze', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
   wm13: { label: 'Mastery: Grenade launcher', unit: 'm', int: true, max: 1e7, group: 'Weapon Mastery' },
-  wkDepth: { label: 'This week\'s dive', unit: 'm', int: true, max: 100000, group: 'Weekly' },
+  wkDepth: { label: 'This week\'s dive', unit: 'm', int: true, max: 1e7, group: 'Weekly' },
   wkId: { label: 'Week', unit: 'int', int: true, max: 1e5, group: 'hidden' },
   totalCredits: { label: 'Lifetime credits', unit: 'num', max: 1e290, group: 'Lifetime' },
   totalBlocks: { label: 'Rocks destroyed', unit: 'num', int: true, max: 1e12, group: 'Lifetime' },

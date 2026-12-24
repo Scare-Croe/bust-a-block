@@ -269,6 +269,7 @@ function shotKind(b: Uint8Array): string | null {
   return null;
 }
 const SHOT_TYPES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', heic: 'image/heic', txt: 'text/plain; charset=utf-8' };
+const crashHits = new Map<string, number[]>();
 async function shots(req: Request, url: URL, route: string, ip: string): Promise<Response | null> {
   const J = (code: number, obj: unknown) =>
     new Response(JSON.stringify(obj), { status: code, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -276,6 +277,41 @@ async function shots(req: Request, url: URL, route: string, ip: string): Promise
     const k = Deno.env.get('SHOT_KEY');
     return !!k && url.searchParams.get('key') === k;
   };
+  /* crash reports: the error and browser type only; kept next to the screenshots, read with the same key */
+  if (req.method === 'POST' && route === '/api/crash') {
+    const now = Date.now();
+    const hits = (crashHits.get(ip) || []).filter((t) => now - t < 60000);
+    if (hits.length >= 5) return J(429, { error: 'slow down' });
+    hits.push(now);
+    crashHits.set(ip, hits);
+    const raw = await req.text();
+    if (raw.length > 4096) return J(413, { error: 'too large' });
+    let b: any;
+    try { b = JSON.parse(raw); } catch (_e) { return J(400, { error: 'bad json' }); }
+    const t = (v: unknown, n: number) => String(v || '').slice(0, n);
+    if (!b || !t(b.msg, 300)) return J(400, { error: 'empty report' });
+    const line = JSON.stringify({ at: new Date().toISOString(), game: t(b.game, 20), msg: t(b.msg, 300), where: t(b.where, 120), stack: t(b.stack, 1500), ua: t(b.ua, 200) });
+    const name = 'crash-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + crypto.randomUUID().slice(0, 4) + '.json';
+    const up = await db.storage.from('shots').upload(name, new TextEncoder().encode(line), { contentType: 'application/json', upsert: false });
+    if (up.error) throw up.error;
+    if (Math.random() < 0.1) {
+      const all = await db.storage.from('shots').list('', { limit: 1000, search: 'crash-', sortBy: { column: 'name', order: 'asc' } });
+      const names = (all.data || []).map((f) => f.name).filter((n) => n.startsWith('crash-'));
+      const drop = names.slice(0, Math.max(0, names.length - 200));
+      if (drop.length) await db.storage.from('shots').remove(drop);
+    }
+    return J(200, { ok: true });
+  }
+  if (req.method === 'GET' && route === '/api/crashes') {
+    if (!keyOk()) return J(404, { error: 'not found' });
+    const all = await db.storage.from('shots').list('', { limit: 20, search: 'crash-', sortBy: { column: 'name', order: 'desc' } });
+    const crashes: unknown[] = [];
+    for (const f of all.data || []) {
+      const dl = await db.storage.from('shots').download(f.name);
+      if (dl.data) crashes.push({ name: f.name, ...JSON.parse(await dl.data.text()) });
+    }
+    return J(200, { crashes });
+  }
   if (req.method === 'POST' && route === '/api/shot') {
     const now = Date.now();
     const hits = (shotHits.get(ip) || []).filter((t) => now - t < 60000);

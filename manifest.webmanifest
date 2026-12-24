@@ -1,0 +1,14 @@
+{
+  "name": "Bust-A-Block: Deep Zero",
+  "short_name": "Bust-A-Block",
+  "description": "Mine to the core of a planet with a laser you can barely afford.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1520",
+  "theme_color": "#0b1520",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

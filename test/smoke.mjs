@@ -1,0 +1,183 @@
+/* Smoke test for the game itself: plays the start of a new career in a headless browser and checks
+   the things that have broken before. No packages needed, only Node 22+ and Edge or Chrome.
+     node web/test/smoke.mjs                     tests web/index.html
+     node web/test/smoke.mjs path/to/game.html   tests another copy
+   Set BROWSER to the browser's .exe if it is not found. */
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const web = path.join(here, '..');
+const game = path.resolve(process.argv[2] || path.join(web, 'index.html'));
+const browser = [
+  process.env.BROWSER,
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+].find((p) => p && fs.existsSync(p));
+if (!browser) { console.log('No Edge or Chrome found. Set BROWSER.'); process.exit(2); }
+
+/* serve the game with the website's extra files, and no leaderboard address so nothing is sent anywhere */
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const server = http.createServer((req, res) => {
+  const p = new URL(req.url, 'http://x').pathname;
+  if (p === '/health' || p.startsWith('/api/')) { res.writeHead(404); return res.end(); }
+  if (p === '/' || p === '/index.html') {
+    res.writeHead(200, { 'Content-Type': TYPES['.html'] });
+    return res.end(fs.readFileSync(game, 'utf8').replace(/<script>window\.DZ_BOARD_URL="[^"]*";<\/script>/, ''));
+  }
+  const f = path.join(web, path.basename(p));
+  if (!TYPES[path.extname(f)] || !fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = 'http://127.0.0.1:' + server.address().port + '/';
+
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'bab-smoke-'));
+const proc = spawn(browser, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', '--mute-audio', '--window-size=390,844', 'about:blank'], { stdio: 'ignore' });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let ws, failed = 0;
+const errors = [];
+try {
+  let port = '';
+  for (let i = 0; i < 100 && !port; i++) {
+    await sleep(100);
+    try { port = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0]; } catch {}
+  }
+  const list = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
+  ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl);
+  await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
+  let id = 0;
+  const wait = new Map();
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); }
+    if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
+  };
+  const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const run = async (code) => {
+    const d = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true });
+    if (d.result.exceptionDetails) throw Error(d.result.exceptionDetails.exception?.description || d.result.exceptionDetails.text);
+    return d.result.result.value;
+  };
+  const check = (name, ok, detail) => {
+    console.log((ok ? '  ok    ' : '  FAIL  ') + name + (ok || detail === undefined ? '' : '  ->  ' + JSON.stringify(detail)));
+    if (!ok) failed++;
+  };
+  await send('Runtime.enable');
+  await send('Page.enable');
+  /* a headless browser sometimes reports the page as hidden or unfocused, and the game pauses then (by design) */
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(document,'hidden',{get:()=>false});Object.defineProperty(document,'visibilityState',{get:()=>'visible'});" });
+  await send('Page.navigate', { url: base });
+  await sleep(4000);
+
+  const shown = `(e)=>{if(!e)return false;const r=e.getClientRects();if(!r.length)return false;const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'}`;
+  check('page loaded with the main menu', await run(`!!document.querySelector('#dzWrap .dzHubBar')`));
+  const click = (re, scope) => run(`(()=>{const v=${shown};const b=[...document.querySelectorAll('${scope || 'button'}')].find(x=>v(x)&&${re}.test(x.textContent.trim()));if(!b)return false;b.click();return true})()`);
+  await run(`window.confirm=()=>true;window.prompt=()=>'Smoke';HTMLAnchorElement.prototype.click=function(){};1`);
+
+  check('More tab opens', await click('/^More$/', '#dzWrap button'));
+  await sleep(700);
+  check('home screen offers backup and restore', await run(`(()=>{const v=${shown};const t=[...document.querySelectorAll('#dzWrap button')].filter(v).map(b=>b.textContent);return t.some(x=>/Back up my saves/.test(x))&&t.some(x=>/Restore a backup/.test(x))})()`));
+  await click('/^Career$/', '#dzWrap button');
+  check('new career starts', await click('/NEW CAREER/', '#dzWrap button'));
+  await sleep(1500);
+  await run(`try{if(intro)intro=null}catch(e){};document.querySelectorAll('#dzStory,#dzIntro,.dzCut').forEach(e=>e.remove());if(DZ.open)DZ.hide();1`);
+
+  /* play: hold fire on the top row, buy nothing, for some seconds of game time */
+  /* the page's own animation frames must run on the simulated clock too: mixing the two freezes the game */
+  await run(`window.__t=performance.now();const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=(cb)=>raf(()=>cb(__t+=16.7));1`);
+  await sleep(300);
+  await run(`window.__play=(sec)=>{try{v16Away=false}catch(e){}for(let i=0;i<sec*30;i++){const live=blocks.filter(b=>b.h>0);if(live.length){const r=Math.min(...live.map(b=>b.r));aim=live.find(b=>b.r===r).x}held=true;__t+=33.3;last=__t-33.3;frame(__t)}};1`);
+  /* give the test player a strong laser and a big battery, so the first boss falls quickly every time */
+  await run(`s.u[0]=22;s.u[1]=8;s.u[6]=20;if(s.dead)document.querySelector('#restart').click();s.energy=cap();1`);
+  for (let i = 0; i < 30 && (await run('s.bosses')) < 1; i++) {
+    await run(`window.dzHold=false;try{intro=null}catch(e){};if(DZ.open)DZ.hide();document.querySelector('#dzCoach .go')?.click();document.querySelector('#dzDispatch')?.click();if(s.dead)document.querySelector('#restart').click();__play(20);if(!s.dead)s.energy=cap();1`);
+    await sleep(200);
+  }
+  if ((await run('s.bosses')) < 1) console.log('  note  ' + JSON.stringify(await run(`({dead:s.dead,runs:s.expeditions,depth:s.depth,broken:s.broken,energy:s.energy,aim,auto:s.auto,intro:typeof intro!=='undefined'&&!!intro,home:DZ.open,hold:!!window.dzHold,away:v16Away,menu:!menu16.hidden,sec:Math.round(damageStats().seconds),liveCols:[...new Set(blocks.filter(x=>x.h>0).map(x=>x.x))]})`)));
+  check('rocks break and the first boss falls', (await run('s.bosses')) >= 1, await run('({depth:s.depth,broken:s.broken})'));
+  /* show a popup of our own, so the check does not depend on which ones are still queued.
+     Popups take turns, so any other card still open has to be cleared first. A headless browser can
+     stop drawing frames, so the popup queue is nudged by hand */
+  await run(`document.querySelector('#dzCoach .go')?.click();document.querySelector('#dzDispatch')?.click();nq.length=0;document.querySelector('#v4notice').hidden=true;announce('Smoke test popup','MISSION COMPLETE');1`);
+  for (let i = 0; i < 40 && !(await run(`!!document.querySelector('#v4notice:not([hidden])')`)); i++) {
+    await run(`v16Away=false;document.querySelectorAll('#dzCoach,#dzDispatch,#dzBanner,#dzGoal').forEach(e=>e.remove());notices();1`);
+    await sleep(200);
+  }
+
+  const pop = await run(`(()=>{const n=document.querySelector('#v4notice:not([hidden])');if(!n)return null;const r=n.getBoundingClientRect();return{h:Math.round(r.height),top:Math.round(r.top),screen:innerHeight,text:n.innerText.slice(0,60)}})()`);
+  check('popups are a banner at the top, not over the rocks', !!pop && pop.top < 40 && pop.h < pop.screen * 0.3, pop);
+
+  /* every tip that says "MENU → x" or "Menu → x" must name something that is really in the menu */
+  await run(`document.querySelector('#v4notice')&&(nq.length=0,document.querySelector('#v4notice').hidden=true);document.querySelector('#dzCoach .go')?.click();document.querySelector('#dzDispatch')?.click();1`);
+  check('menu opens', await click('/MENU$/', '#runControls button'));
+  await sleep(1500);
+  /* the menu adds some buttons a moment after it opens */
+  for (let i = 0; i < 40 && !(await run(`!!document.querySelector('#dzLogBtn')`)); i++) await sleep(200);
+  const menu = await run(`[...document.querySelectorAll('#v16menu button,#v16menu h3')].map(e=>e.textContent.trim())`);
+  const source = fs.readFileSync(game, 'utf8');
+  const named = [...source.matchAll(/(?:MENU|Menu) → ([A-Za-z][A-Za-z &]*?)(?: → ([A-Za-z][A-Za-z &]*?))?(?=[."',;:]| switches| and | to )/g)];
+  const has = (w) => menu.some((m) => m.toLowerCase().includes(w.toLowerCase()));
+  const wrong = named.filter((m) => !has(m[1]) || (m[2] && !has(m[2]))).map((m) => m[0]);
+  check('tips only name menu items that exist (' + named.length + ' found)', named.length > 0 && !wrong.length, wrong);
+  check('Multi-shot tip matches the game (starts on)', !/starts OFF/.test(source) && (await run('multiOn()')) === true);
+  check('menu has backup and restore', has('Back up my saves') && has('Restore a backup'));
+  const layout = await run(`(()=>{const v=${shown};const o={};for(const id of ['scopeToggle','auto','menuBtn','kami','pilot']){const e=document.getElementById(id);if(e&&v(e)){const r=e.getBoundingClientRect();o[id]=Math.round(r.left)+','+Math.round(r.top)}}return o})()`);
+  check('control buttons do not sit on top of each other', new Set(Object.values(layout)).size === Object.keys(layout).length, layout);
+  check('nickname is not asked in the middle of a run', await run(`!document.querySelector('#dzBoardGate')`));
+
+  /* merge screen: refuses with a reason when it cannot work, and starts on two different weapons when it can */
+  const omega = await run(`(()=>{const keep=JSON.stringify([s.fusionUnlocked,s.fusionCores,s.bosses,s.weaponFinds,s.omegaGroups]);const read=()=>{const d=document.createElement('div');d.innerHTML=fusionPanel();const b=d.querySelector('#omegaMerge'),o=(id)=>{const e=d.querySelector('#'+id);return e?(e.querySelector('option[selected]')||e.options[0]).value:null};return{off:!b||b.disabled,why:(d.querySelector('.dzOmegaWhy')||{}).textContent||'',a:o('omegaA'),b:o('omegaB')}};s.fusionUnlocked=true;s.fusionCores=1;s.omegaGroups=[];s.bosses=0;s.weaponFinds={};const one=read();s.bosses=3;s.weaponFinds={13:true};const two=read();s.fusionCores=0;const none=read();[s.fusionUnlocked,s.fusionCores,s.bosses,s.weaponFinds,s.omegaGroups]=JSON.parse(keep);return{one,two,none}})()`);
+  check('merge is greyed out with a reason when only one weapon is available', omega.one.off && /unlock another/i.test(omega.one.why), omega.one);
+  check('merge starts on two different weapons', !omega.two.off && omega.two.a && omega.two.a !== omega.two.b, omega.two);
+  check('merge says so when there is no Fusion Core', omega.none.off && /Fusion Core/.test(omega.none.why), omega.none);
+
+  /* the "time away" popup is for a dive that was running: none if the run was already over */
+  const away = await run(`(()=>{const try1=(dead)=>{document.getElementById('offlineReport').hidden=true;const was=s.dead;s.dead=dead;s.focusAway={at:Date.now()-60000,depth:s.depth,dead};resumeOffline();const shown=!document.getElementById('offlineReport').hidden;s.dead=was;document.getElementById('offlineReport').hidden=true;return shown};return{over:try1(true),diving:try1(false)}})()`);
+  check('no time-away popup when no expedition was underway', away.over === false && away.diving === true, away);
+
+  /* a prestige resets depth and bosses but not the all-time best: reactor costs must start over with them */
+  const reactor = await run(`(()=>{const keep=[s.best,s.bosses,s.depth,s.runs];const at=(best,bosses,depth)=>{s.best=best;s.bosses=bosses;s.depth=depth;return reactorBlockCost17()};const fresh=at(1,0,1),prestiged=at(482,0,1),deep=at(482,40,1);[s.best,s.bosses,s.depth,s.runs]=keep;return{fresh,prestiged,deep}})()`);
+  check('a prestige makes the reactor cost the same as a new career', reactor.prestiged === reactor.fresh && reactor.deep < reactor.fresh / 10, reactor);
+
+  const restored = await run(`(()=>{if(!window.dzBackup)return{careers:0};window.dzBackup.save();const d=JSON.parse(window.dzLastBackup);return{format:d.format,careers:Object.keys(d.keys).filter(k=>k.startsWith('deepzero-')).length}})()`);
+  check('backup file holds the career', restored.format === 'bust-a-block-backup' && restored.careers >= 2, restored);
+  if (restored.format) {
+  const before = await run('({d:s.depth,b:s.bosses})');
+  await run(`localStorage.setItem('other-site','keep');setTimeout(()=>window.dzBackup.apply(JSON.parse(window.dzLastBackup)),50);1`);
+  await sleep(4000);
+  const after = await run(`({d:s.depth,b:s.bosses,other:localStorage.getItem('other-site')})`);
+  check('restore brings the career back and touches nothing else', after.d === before.d && after.b === before.b && after.other === 'keep', { before, after });
+  }
+
+  const sw = await run(`(async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return 'website copy only';const r=await Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,8000))]);if(!r)return 'no worker';const c=await caches.open('bab-page-v1');return (await c.keys()).length})()`);
+  if (sw === 'website copy only') console.log('  skip  offline support (this copy was not built for the website)');
+  else {
+    check('offline copy is saved', sw >= 4, sw);
+    server.close();
+    server.closeAllConnections();
+    await send('Page.reload');
+    await sleep(4000);
+    check('game opens with no connection', await run(`!!document.querySelector('#dzWrap .dzHubBar')`));
+  }
+  check('no script errors', !errors.length, errors.slice(0, 5));
+} catch (e) {
+  console.log('  FAIL  test stopped: ' + e.message);
+  failed++;
+} finally {
+  ws?.close();
+  proc.kill();
+  server.close();
+  await sleep(800);
+  try { fs.rmSync(profile, { recursive: true, force: true }); } catch {}
+}
+console.log(failed ? failed + ' check(s) failed' : 'all checks passed');
+process.exit(failed ? 1 : 0);

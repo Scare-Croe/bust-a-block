@@ -91,6 +91,13 @@ try {
   await sleep(1500);
   await run(`try{if(intro)intro=null}catch(e){};document.querySelectorAll('#dzStory,#dzIntro,.dzCut').forEach(e=>e.remove());if(DZ.open)DZ.hide();1`);
 
+  await sleep(1500);
+  const opening = await run(`({seen:Object.keys(s.story&&s.story.seen||{}),done:Object.keys(s.tut&&s.tut.done||{}),text:(document.querySelector('#dzDispatch span')||{}).textContent||''})`);
+  check('a new career starts at the beginning of the story', !opening.seen.includes('firstdeath') && !opening.done.length && /Welcome aboard/.test(opening.text), opening);
+  await run(`document.querySelector('#dzDispatch')?.click();1`);
+  await sleep(1600);
+  check('the first card says how to fire', /Press and hold/.test(await run(`(document.querySelector('#dzCoach .dzX')||{}).textContent||''`)));
+
   /* play: hold fire on the top row, buy nothing, for some seconds of game time */
   /* the page's own animation frames must run on the simulated clock too: mixing the two freezes the game */
   await run(`window.__t=performance.now();const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=(cb)=>raf(()=>cb(__t+=16.7));1`);
@@ -169,6 +176,19 @@ try {
   /* eight hours away with Armor piercing bought: it must not stall on a sliver of armored rock, nor beat a quarter of live pace */
   const gone = await run(`(()=>{const go=(dps)=>{s.u=s.u.map((_,i)=>v10UpgradeCap(i));s.omegaGroups=[];s.guardianDefeated=true;s.guardianFinished=true;s.dead=false;s.finalPending=false;s.depth=100;s.energy=cap();layer();delete s.focusAway;s.offlinePending={at:Date.now()-8*3600e3,dps,weapon:-1};resumeOffline();document.getElementById('offlineReport').hidden=true;return s.depth-100};return{gained:go(1e262),most:Math.round(8*3600*.25*180/(3*CELL)),money:s.money}})()`);
   check('eight hours away moves a quarter of live pace', gone.gained > gone.most * 0.95 && gone.gained <= gone.most + 1 && Number.isFinite(gone.money) && gone.money >= 0, gone);
+
+  /* story: every moment has words; an older career is filed quietly, a new planet keeps the log */
+  const story = await run(`(()=>{const B=window.dzStory.beats,keep=JSON.stringify({story:s.story,tut:s.tut,best:s.best,depth:s.depth,bosses:s.bosses,runs:s.runs});
+    const words=B.every(b=>{const t=typeof b.text==='function'?b.text():b.text;return t&&t.length>20&&b.act>=1&&b.act<=8});
+    return{n:B.length,words,unique:new Set(B.map(b=>b.id)).size===B.length,keep:!!keep}})()`);
+  check('every story moment has words and its own name (' + story.n + ')', story.words && story.unique && story.n >= 34, story);
+  await run(`document.querySelectorAll('#dzCoach,#dzDispatch').forEach(e=>e.remove());s.dead=true;s.story=undefined;s.tut=undefined;s.best=1200;s.depth=1200;s.bosses=100;s.runs=4;s.expeditions=9;1`);
+  await sleep(2500);
+  const old = await run(`({seen:Object.keys(s.story&&s.story.seen||{}),done:Object.keys(s.tut&&s.tut.done||{}),card:(document.querySelector('#dzDispatch span')||{}).textContent||''})`);
+  check('an older career is not replayed the early moments', ['premise', 'boss1', 'd65', 'd250', 'd500'].every((k) => old.seen.includes(k)) && !old.seen.includes('d2500') && ['aim', 'tour1', 'mine'].every((k) => old.done.includes(k)) && !/Welcome aboard/.test(old.card), old);
+  const seal = await run(`(()=>{const keep=[s.omegaGroups,s.dead,s.depth,s.planetDeclined,s.creative];s.creative=false;s.omegaGroups=[];s.dead=false;s.planetDeclined=false;const rock={x:6,r:1,size:5,h:100,max:100,finalRock:true,ore:null};hit(rock,10);const sealed=rock.h;s.bosses=100;s.weaponFinds={7:true,8:true,9:true,10:true,11:true,13:true};s.omegaGroups=[{id:1,a:-1,parts:[...fusionWeapons],mods:[0,0,0]}];const ready=window.dzOmegaReady();hit(rock,10);const open=rock.h;[s.omegaGroups,s.dead,s.depth,s.planetDeclined,s.creative]=keep;return{sealed,ready,open}})()`);
+  check('the last rock stays sealed until all seven weapons are merged', seal.sealed === 100 && seal.ready && seal.open < 100, seal);
+  await run(`document.querySelectorAll('#dzCoach,#dzDispatch').forEach(e=>e.remove());1`);
 
   const sw = await run(`(async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return 'website copy only';const r=await Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,8000))]);if(!r)return 'no worker';const c=await caches.open('bab-page-v1');return (await c.keys()).length})()`);
   if (sw === 'website copy only') console.log('  skip  offline support (this copy was not built for the website)');

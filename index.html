@@ -3374,7 +3374,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "♪ Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.9.4");
+    const ver = mk("div", null, "Version V2.0.0");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -4196,6 +4196,7 @@ function discover(b, val) {
   )
     return;
   let i = Math.floor(combatRandom() * 8);
+  if (i === 1 && s.depth < 90) i = 0;
   s.artifacts ??= {};
   let first = !s.artifacts[i];
   s.artifacts[i] = (s.artifacts[i] || 0) + 1;
@@ -5773,7 +5774,7 @@ function fusionPanel() {
     body = `<div class="wide">1. Pick the weapon that fires</div><select id="omegaA" aria-label="Weapon that fires">${omegaOptions(choices, p.a)}</select><div class="wide">2. Pick what it gains</div><select id="omegaB" aria-label="Weapon to add">${omegaOptions(choices, p.b, p.a)}</select><button id="omegaMerge" class="wide">Assemble · 1 Core</button>`;
   }
   return (
-    `<div class="wide"><b>PROJECT OMEGA</b> · ${cores} core${cores === 1 ? "" : "s"} · Merge two weapons into one that fires with both effects. Costs 1 core and is kept through prestige: it wakes up once you have found all its weapons again. Its own upgrade levels reset.</div>` +
+    `<div class="wide dzOmegaCount"><b>OMEGA: ${Math.max(1, ...omegaGroups().map((g) => g.parts.length))} of ${fusionWeapons.length} weapons</b> · the final rock stays sealed until all are merged</div><div class="wide"><b>PROJECT OMEGA</b> · ${cores} core${cores === 1 ? "" : "s"} · Merge two weapons into one that fires with both effects. Costs 1 core and is kept through prestige: it wakes up once you have found all its weapons again. Its own upgrade levels reset.</div>` +
     body +
     omegaGroups()
       .map(
@@ -9201,7 +9202,7 @@ function chestDraw() {
   ctx.fillRect(x - 2, y - 1, 4, 5);
   ctx.restore();
 }
-function chestCheck(){let a=s.chest;if(!a||a.open||blocks.some(b=>b.chestGuard===a.id&&b.h>0))return;a.open=true;a.rewardDepth=s.depth;a.rewardAt=Date.now();if(!offlineBusy&&s.audioEnabled&&!document.hidden){let tones=a.weapon!==null?[330,660,990,1320]:a.rarity>=3?[523,659,784,1047,1568]:[220,440,330];tones.forEach((f,i)=>note176(f,i*.09,.32,.045,a.weapon!==null?"square":"triangle"));}if(a.weapon!==null){s.weaponFinds??={};s.weaponFinds[a.weapon]=true;a.rewardIcon="⚙";a.rewardLabel=wn[a.weapon];toast('TECHNOLOGY RECOVERED · '+wn[a.weapon]);}else{let i=Math.floor(combatRandom()*8);a.rewardIcon=a.rarity>=3?"💎":"⛏";a.rewardLabel=oreNames[i]+(a.rarity>=3?" + artifact":" + credits");s.oreBank??=Array(8).fill(0);s.oreBank[i]=(s.oreBank[i]||0)+5+5*a.rarity;s.artifacts??={};if(a.rarity>=3)s.artifacts[i]=(s.artifacts[i]||0)+1;else{credit176(Math.pow(1.12,Math.min(4800,s.depth))*100);reactorCredit238(reactorBattery17());}toast('CACHE RECOVERED · '+oreNames[i]);}save()}
+function chestCheck(){let a=s.chest;if(!a||a.open||blocks.some(b=>b.chestGuard===a.id&&b.h>0))return;a.open=true;a.rewardDepth=s.depth;a.rewardAt=Date.now();if(!offlineBusy&&s.audioEnabled&&!document.hidden){let tones=a.weapon!==null?[330,660,990,1320]:a.rarity>=3?[523,659,784,1047,1568]:[220,440,330];tones.forEach((f,i)=>note176(f,i*.09,.32,.045,a.weapon!==null?"square":"triangle"));}if(a.weapon!==null){s.weaponFinds??={};s.weaponFinds[a.weapon]=true;a.rewardIcon="⚙";a.rewardLabel=wn[a.weapon];toast('TECHNOLOGY RECOVERED · '+wn[a.weapon]);}else{let i=Math.floor(combatRandom()*8);if(i===1&&s.depth<90)i=0;a.rewardIcon=a.rarity>=3?"💎":"⛏";a.rewardLabel=oreNames[i]+(a.rarity>=3?" + artifact":" + credits");s.oreBank??=Array(8).fill(0);s.oreBank[i]=(s.oreBank[i]||0)+5+5*a.rarity;s.artifacts??={};if(a.rarity>=3)s.artifacts[i]=(s.artifacts[i]||0)+1;else{credit176(Math.pow(1.12,Math.min(4800,s.depth))*100);reactorCredit238(reactorBattery17());}toast('CACHE RECOVERED · '+oreNames[i]);}save()}
 function guardianBoard() {
   s.guardianWaveClock = 0;
   s.guardianWave = 0;
@@ -10210,7 +10211,7 @@ for (let [label, yes] of [
   };
   choices17.append(b);
 }
-function launchPlanet17(endless){if(s.hardState==='running'){s.planetComplete=true;s.hardState='finished';s.hardHistory??=[];s.hardHistory.push({depth:s.depth,startDepth:s.hardStart?.depth??s.hardSourceDepth,credits:s.earned-(s.hardStart?.earned||0),blocks:s.broken-(s.hardStart?.broken||0),escaped:true,date:new Date().toLocaleDateString()});s.dead=true;delete s.finalPending;cinema17=null;introBox.style.display='none';choices17.style.display='none';DZ.profile237(s);save();update();DZ.show();return;}choices17.style.display='none';delete s.finalPending;cinema17=null;introBox.style.display='none';if(endless!==null){try{trophySync(false)}catch(e){}s.trophyEarned??={};s.trophyEarned['Breaking Through']=true;s.trophyEarned['Here We Go Again']=true;if(s.hardHistory?.length||s.hardState==='finished'){s.trophyEarned['Hard Core']=true;s.trophyEarned['Hard Core Finisher']=true;}DZ.profile237(s);let next={...fresh(),money:50000,planet:(s.planet||1)+1,worldsConquered:Math.max(s.worldsConquered||0,(s.planet||1)),rebuildPending:true,introDone:true,initial:false,trophyEarned:Object.fromEntries(Object.entries(s.trophyEarned||{}).filter(([k])=>['First Prestige','Fusion unlocked','First Fusion','WE ARE ONE','Here We Go Again'].includes(k))),creative:false,endless:!!endless,mode:'classic',chosen:0};s.dead=true;save();DZ.newPlanet(next);}else{s.planetDeclined=true;s.dead=true;save();update();}}
+function launchPlanet17(endless){if(s.hardState==='running'){s.planetComplete=true;s.hardState='finished';s.hardHistory??=[];s.hardHistory.push({depth:s.depth,startDepth:s.hardStart?.depth??s.hardSourceDepth,credits:s.earned-(s.hardStart?.earned||0),blocks:s.broken-(s.hardStart?.broken||0),escaped:true,date:new Date().toLocaleDateString()});s.dead=true;delete s.finalPending;cinema17=null;introBox.style.display='none';choices17.style.display='none';DZ.profile237(s);save();update();DZ.show();return;}choices17.style.display='none';delete s.finalPending;cinema17=null;introBox.style.display='none';if(endless!==null){try{trophySync(false)}catch(e){}s.trophyEarned??={};s.trophyEarned['Breaking Through']=true;s.trophyEarned['Here We Go Again']=true;if(s.hardHistory?.length||s.hardState==='finished'){s.trophyEarned['Hard Core']=true;s.trophyEarned['Hard Core Finisher']=true;}DZ.profile237(s);let next={...fresh(),story:{v:2,fresh:false,seen:Object.fromEntries(Object.entries((s.story&&s.story.seen)||{}).filter(([k])=>k!=='d65'))},tut:s.tut,money:50000,planet:(s.planet||1)+1,worldsConquered:Math.max(s.worldsConquered||0,(s.planet||1)),rebuildPending:true,introDone:true,initial:false,trophyEarned:Object.fromEntries(Object.entries(s.trophyEarned||{}).filter(([k])=>['First Prestige','Fusion unlocked','First Fusion','WE ARE ONE','Here We Go Again'].includes(k))),creative:false,endless:!!endless,mode:'classic',chosen:0};s.dead=true;save();DZ.newPlanet(next);}else{s.planetDeclined=true;s.dead=true;save();update();}}
 function cinemaDraw17(t) {
   let a = (performance.now() - cinema17.start) / 1000,
     rebuild = cinema17.kind === "rebuild";
@@ -44942,91 +44943,84 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   const blocked = () => introOn() || homeOpen() || reportOpen() || menuOpen() || document.hidden || !!$("dzBoardGate") || visible($("dzBoardPage")) || !!$("dzBanner");
   const inDive = () => !s.dead && !blocked();
   const inShop = () => s.dead && !blocked() && visible($("workshop"));
-  const tabBtn = (name) => [...document.querySelectorAll("#category20 button")].find((b) => b.textContent.trim() === name);
-  const reach = () => Math.max(s.depth || 1, (s.bosses || 0) * 5);
+  const tabBtn = (name) => [...document.querySelectorAll("#category20 button")].find((b) => b.textContent.trim().toLowerCase().startsWith(name.toLowerCase()));
+  const reach = () => Math.max(s.depth || 1, (s.bosses || 0) * 5, 1);
   const oreTotal = () => (s.oreBank || []).reduce((a, b) => a + (b || 0), 0);
   const autoLocked = () => !!(s.mis && s.mis.init && s.mis.i < 1);
 
+  const seen = (id) => !!(s.story && s.story.seen && s.story.seen[id]);
+  const best = () => Math.max(s.best || 1, reach());
+  const byText = (re) => [...document.querySelectorAll("#runControls button, #androidHud header button, #dzControls button")].find((b) => re.test(b.textContent) && visible(b));
+  const merged = () => (typeof omegaGroups === "function" ? omegaGroups() : []);
+  const levels = () => merged().reduce((a, g) => a + (g.mods || []).reduce((x, y) => x + (y || 0), 0), 0);
+  const shop = (id) => () => seen(id) && inShop();
+  const dive = (id) => () => seen(id) && inDive();
+  const either = (id) => () => seen(id) && (inShop() || inDive());
+  const none = () => null;
+  const tab = (n) => () => tabBtn(n);
+  const toured = () => (s.expeditions || 0) > 1 || (s.runs || 0) > 0 || (s.best || 1) > 3;
   const STEPS = [
-    {
-      id: "aim",
-      title: "Laser online",
-      text: "Congratulations, you are now a contractor with a laser. Press and hold on the shaft to fire, and drag to aim at a column. Rocks pay credits. The REACTOR bar is your battery; when it hits zero, so does your day. Your first goal: break 10 rocks. That unlocks AUTO, which keeps firing at your chosen column without you holding.",
-      when: () => inDive() && !(s.earned > 30),
-      target: () => (autoLocked() ? null : $("auto")),
-    },
-    {
-      id: "spend",
-      title: "Payday",
-      text: () =>
-        sumU() > 0
-          ? "Bought. Now press RETURN TO MINE and dig again. Credits carry over; so does the upgrade."
-        : s.money >= Math.min(cost(0), cost(1))
-          ? "You have money. Spend it on BASE POWER or PULSE RATE, then press RETURN TO MINE. Hoarding is not a strategy down here. This is the workshop: upgrade here, then RETURN TO MINE starts the next dive."
-          : "You have " + Math.floor(s.money) + " credit" + (Math.floor(s.money) === 1 ? "" : "s") + ". The first upgrade costs " + Math.min(cost(0), cost(1)) + ". The station admires your enthusiasm. Press RETURN TO MINE and dig a little more; credits carry over.",
-      when: () => inShop() && s.earned > 0,
-      target: () => {
-        const ups = [...document.querySelectorAll("#panel .upgrade")].filter(visible);
-        return ups.find((b) => !b.disabled && !/not affordable/i.test(b.textContent)) || tabBtn("Return to mine") || tabBtn("Resume mining") || ups[0];
-      },
-    },
-    {
-      id: "reactor",
-      title: "About that battery",
-      text: "Your battery decides how deep you get, and so far it has decided \"not very\". The SYSTEMS tab sells reactor capacity and efficiency, plus drones that mine while you fire. Drones do not ask for a raise.",
-      when: () => inShop() && (s.expeditions || 0) >= 2,
-      target: () => tabBtn("Systems"),
-    },
-    {
-      id: "boss",
-      title: "Boss down, gun acquired",
-      text: "Every 5 metres something large objects to your presence. This one unlocked Multi-shot, and it is already on. MENU → Controls → Multi Shot switches it off if you miss the single beam. Later bosses unlock more weapons, and a few also need a rare find from the rock.",
-      when: () => (inShop() || inDive()) && s.bosses >= 1,
-      target: () => null,
-    },
-    {
-      id: "forge",
-      title: "Shiny things",
-      text: "Rare, outlined rocks drop minerals. When a weapon destroys one, that weapon head evolves on its own, so the Forge is optional. It matters for the reserve: minerals from spiders and lightning pile up there until you spend them on a head of your choice. This is the Forge; RETURN TO MINE is what starts the next dive.",
-      when: () => inShop() && oreTotal() > 0,
-      target: () => tabBtn("Forge"),
-    },
-    {
-      id: "prestige",
-      title: "The extraction offer",
-      text: "From 16 metres you can PRESTIGE. We pull you out and everything resets except your core shards, which will mildly annoy you. Shards buy permanent multipliers for damage, credits, drones and battery, so the next descent is quicker. Your gear stays behind; the station will keep it safe. (It will not.)",
-      when: () => inShop() && reach() >= 16,
-      target: () => tabBtn("Prestige"),
-    },
-    {
-      id: "prestiged",
-      title: "Welcome back",
-      text: "Yes, we took the guns. They will come back as you beat the bosses again, only this time your shard upgrades make it quick. Dig past your old record and there are more shards in it for you.",
-      when: () => inShop() && (s.runs || 0) >= 1 && s.bosses === 0,
-      target: () => null,
-    },
+    { id: "aim", title: "Laser online", text: "Press and hold on the shaft to fire. Drag to aim at a column. The REACTOR bar is your battery.",
+      when: dive("premise"), target: none, past: () => best() > 1 || toured() },
+    { id: "auto", title: "AUTO unlocked", text: "Tap AUTO. It fires at your chosen column. It does not aim, so move it when a column is empty.",
+      when: dive("rocks10"), target: () => $("auto"), past: () => best() > 3 || toured() },
+    { id: "tour1", title: "Damage", text: "Break rocks faster. Start with Base power.", when: shop("firstdeath"), target: tab("Damage"), past: toured },
+    { id: "tour2", title: "Systems", text: "Last longer: reactor capacity and efficiency.", when: shop("firstdeath"), target: tab("Systems"), past: toured },
+    { id: "tour3", title: "Forge", text: "Nothing in it yet. It wakes up when you find ore.", when: shop("firstdeath"), target: tab("Forge"), past: toured },
+    { id: "tour4", title: "Prestige", text: "Not yet. It opens at 16m.", when: () => seen("firstdeath") && inShop() && reach() < 16, target: tab("Prestige"), past: toured },
+    { id: "tour5", title: "Back down",
+      text: () => "Buy something, then tap RETURN TO MINE. Credits carry over. " + (reach() < 3 ? "Try Base power." : "Try Reactor capacity."),
+      when: shop("firstdeath"), target: tab("Return to mine"), past: toured },
+    { id: "boss", title: "Boss down", text: "A boss waits every 5m. Beating them unlocks weapons. Multi-shot is already on.",
+      when: either("boss1"), target: none, past: () => best() > 5 },
+    { id: "reactor", title: "About that battery", text: "From this level the reactor drains slowly while firing, as well as on every hit.",
+      when: either("reactor3"), target: none, past: () => (s.u[6] || 0) >= 3 || best() > 40 },
+    { id: "forge", title: "Shiny things", text: "Break an ore rock with a weapon and that weapon head improves by itself. Spare ore waits in Forge.",
+      when: shop("ore"), target: tab("Forge"), past: () => oreTotal() > 0 || best() > 30 },
+    { id: "cache", title: "Marked cache", text: "Break the rocks around the marked cache to open it. Some weapons only come this way.",
+      when: dive("cache1"), target: none, past: () => best() > 20 },
+    { id: "prestige", title: "The extraction offer",
+      text: "Prestige tab, then Reboot. It resets credits, depth, upgrades, weapons, bosses and Forge. You keep core shards and shard upgrades.",
+      when: () => seen("prestige16") && inShop() && reach() >= 16 && !(s.runs || 0), target: tab("Prestige"), past: () => best() >= 16 || (s.runs || 0) > 0 },
+    { id: "shards", title: "Spend your shards", text: "Shard upgrades are on the Prestige tab. The number in its title is what you have.",
+      when: shop("prestige1"), target: tab("Prestige"), past: () => (s.runs || 0) > 0 },
+    { id: "cache40", title: "Heavy parts", text: "Open it for Bounce. Keep collecting these: the heavy weapons matter later.",
+      when: dive("cache40"), target: none, past: () => best() > 45 },
+    { id: "pilot", title: "Auto Pilot", text: "Auto Pilot is available. Turn it on and it aims for you.",
+      when: either("d65"), target: () => byText(/pilot/i), past: () => best() >= 65 },
+    { id: "sniper", title: "Sniper", text: "Sniper is on. Wall ricochets now seek the most valuable rock. The Sniper button turns it off.",
+      when: dive("sniper"), target: () => $("sniperManual"), past: () => best() >= 100 },
+    { id: "air", title: "Air Strike", text: "Tap Air Strike to drop bombs. It is ready again after another 10m of digging.",
+      when: dive("d150"), target: () => $("airManual"), past: () => best() >= 150 },
+    { id: "core", title: "Fusion Core", text: "A prestige from 250m or deeper pays one Fusion Core.",
+      when: either("d250"), target: none, past: () => best() >= 250 && ((s.fusionCores || 0) > 0 || merged().length > 0) },
+    { id: "merge", title: "Project Omega",
+      text: "Prestige tab, then Project Omega. Pick the weapon that fires, pick what it gains, then Assemble. It survives prestige and wakes once you have found its weapons again.",
+      when: () => seen("firstcore") && inShop() && (s.fusionCores || 0) > 0 && !merged().length,
+      target: () => { const b = $("omegaMerge"); return b && visible(b) ? b : tabBtn("Prestige"); }, past: () => merged().length > 0 },
+    { id: "bench", title: "The Workbench",
+      text: "Select your fused weapon: the Workbench sits below Project Omega on the Prestige tab. Primary amplifier and Secondary payload multiply its damage. Levels reset on prestige, so buy them again each time.",
+      when: shop("merged"), target: () => { const b = document.querySelector("#panel [data-fm12]"); return b && visible(b) ? b : tabBtn("Prestige"); },
+      past: () => levels() > 0 },
+    { id: "mine", title: "The mine moves", text: "Rocks scroll upward. Any that reach the top damage your HULL. No hull, no expedition.",
+      when: either("d500"), target: none, past: () => best() > 500 },
+    { id: "stuck", title: "Stuck?",
+      text: () => !merged().length ? "Prestige for a Fusion Core, then merge two weapons." : levels() < 10 ? "Buy Workbench levels." : "Merge another weapon.",
+      when: shop("stuck"), target: tab("Prestige"), past: () => false },
+    { id: "guardian", title: "The Guardian", text: "The core can't be hurt while its parts are alive. Break the parts first.",
+      when: either("d1000"), target: none, past: () => !!s.guardianDefeated },
   ];
 
   function state() {
-    if (!s.tut || typeof s.tut !== "object") s.tut = { done: {}, off: false, init: false };
+    if (!s.tut || typeof s.tut !== "object") s.tut = { done: {}, off: false };
     if (!s.tut.done) s.tut.done = {};
-    if (s.tut.ver !== 2) {
-      s.tut = { done: {}, off: !!s.tut.off, init: true, ver: 2 };
-      try { save(); } catch (e) {}
-    }
-    if (!s.tut.init) {
-      s.tut.init = true;
-      /* a career that is already under way has seen the basics: do not replay them */
-      if ((s.best || 1) > 1 || (s.runs || 0) > 0 || (s.expeditions || 0) > 0 || s.introDone) {
+    if (s.tut.ver !== 3) {
+      /* a career already under way only gets cards for what it has not reached */
+      const replay = s.tut.replay;
+      s.tut = { done: {}, off: !!s.tut.off, ver: 3 };
+      if (!replay && (toured() || best() > 1)) {
         for (const st of STEPS) {
-          let past = false;
-          if (st.id === "aim" || st.id === "spend") past = (s.best || 1) > 1 || (s.expeditions || 0) > 0 || (s.runs || 0) > 0;
-          if (st.id === "reactor") past = (s.expeditions || 0) >= 2 || (s.best || 1) > 3;
-          if (st.id === "boss") past = (s.bosses || 0) >= 1 || (s.runs || 0) > 0;
-          if (st.id === "forge") past = oreTotal() > 0 || Object.keys(s.forge || {}).length > 0;
-          if (st.id === "prestige") past = reach() >= 16 || (s.runs || 0) > 0;
-          if (st.id === "prestiged") past = (s.runs || 0) > 0;
-          if (past) s.tut.done[st.id] = true;
+          try { if (st.past()) s.tut.done[st.id] = true; } catch (e) {}
         }
       }
       try { save(); } catch (e) {}
@@ -45138,9 +45132,8 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     current = st;
     card = document.createElement("div");
     card.id = "dzCoach";
-    const n = STEPS.indexOf(st) + 1;
     const txt = typeof st.text === "function" ? st.text() : st.text;
-    card.innerHTML = "<div class='dzHd'><span>📻 DISPATCH</span><span>TUTORIAL " + n + " / " + STEPS.length + "</span></div><b class='dzT'></b><span class='dzX'></span><div class='dzRow'><button class='off'>Skip tutorial</button><button class='go'>Got it ▸</button></div>";
+    card.innerHTML = "<div class='dzHd'><span>📻 DISPATCH</span><span>TUTORIAL</span></div><b class='dzT'></b><span class='dzX'></span><div class='dzRow'><button class='off'>Skip tutorial</button><button class='go'>Got it ▸</button></div>";
     try { if (!lowFx() && navigator.vibrate) navigator.vibrate(25); } catch (e) {}
     card.querySelector(".dzT").textContent = st.title;
     card.querySelector(".dzX").textContent = txt;
@@ -45175,7 +45168,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       if (current) {
         /* the moment has passed (for example the dive ended): retire the tip */
         if (!current.when()) {
-          close(current.id === "aim" || current.id === "spend");
+          close(current.id === "aim");
           return;
         }
         place();
@@ -45232,7 +45225,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       const paint = () => (b.textContent = s.tut && s.tut.off ? "Tips: OFF · tap to replay all" : "Tips: ON · tap to replay all");
       paint();
       b.onclick = () => {
-        s.tut = { done: {}, off: false, init: true };
+        s.tut = { done: {}, off: false, replay: true };
         try { save(); } catch (e) {}
         if (window.toast) toast("Tips will show again");
         paint();
@@ -45258,9 +45251,9 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     { t: "Reach 100m for the Sniper", p: () => [reach(), 100], r: 4000, say: "A hundred metres. Please do not point it at the station." },
     { t: "Reach 150m for Air Strike", p: () => [reach(), 150], r: 9000, say: "Air Strike unlocked. We are told it is for rocks." },
     { t: "Reach 250m: prestige for a Fusion Core", p: () => [reach(), 250], r: 25000, say: "A prestige from here pays a Fusion Core. Do not ask what it fuses." },
-    { t: "Reach 500m: Endless", p: () => [reach(), 500], r: 100000, say: "Five hundred metres. The Foreman never made it this far." },
+    { t: "Reach 500m: Endless", p: () => [reach(), 500], r: 100000, say: "Five hundred metres. There is no record of the Foreman making it this far." },
     { t: "Reach 1,000m: face the Guardian", p: () => [reach(), 1000], r: 500000, say: "Something down here does not like visitors." },
-    { t: "Reach 2,500m", p: () => [reach(), 2500], r: 1500000, say: "Two and a half kilometres. The survey equipment has stopped giving numbers and started giving opinions." },
+    { t: "Reach 2,500m", p: () => [reach(), 2500], r: 1500000, say: "Still going. Noted." },
     { t: "Reach 5,000m", p: () => [reach(), 5000], r: 5000000, say: "Five kilometres. Halfway to the stop sign, as the maps say." },
     { t: "Reach 10,000m", p: () => [reach(), 10000], r: 15000000, say: "Ten thousand metres. Legal would like a word about the word \"contractor\"." },
     { t: "Reach 25,000m", p: () => [reach(), 25000], r: 40000000, say: "Halfway through the planet. The station has stopped sending bonuses and started sending thoughts and prayers." },
@@ -45431,7 +45424,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   const ACTS = {
     1: "ACT 1 · THE CONTRACT",
-    2: "ACT 2 · THE CONTRACT",
+    2: "ACT 2 · FINDING YOUR FEET",
     3: "ACT 3 · THE FOREMAN'S TRAIL",
     4: "ACT 4 · THE MANTLE",
     5: "ACT 5 · THE GUARDIAN",
@@ -45439,84 +45432,153 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     7: "ACT 7 · THE BREACH",
     8: "ACT 8 · ENDLESS",
   };
-  /* Copy rule: say only what the game really does. Jokes go second. */
+  /* Copy rule: say only what the game really does. Jokes go second.
+     when() raises the moment. past() says an older career is already beyond it (it goes to the log unannounced). */
+  const best = () => Math.max(s.best || 1, reach());
+  const cache = (w) => !!(s.chest && !s.chest.open && s.chest.weapon === w);
+  const art = () => !!(s.artifacts && s.artifacts[1]);
+  const merged = () => (typeof omegaGroups === "function" ? omegaGroups() : []);
+  const omegaFull = () => merged().some((g) => g.parts.length === fusionWeapons.length);
+  const oreAll = () => (s.oreBank || []).reduce((a, b) => a + (b || 0), 0);
+  const rocks10 = () => !!(s.mis && s.mis.init && s.mis.i >= 1);
+  const at = (m, extra) => Object.assign(m, { when: () => reach() >= extra, past: () => best() >= extra });
   const BEATS = [
     { id: "premise", act: 1, from: "Station Control",
-      text: "Welcome aboard, contractor. The station is running on fumes and optimism, mostly fumes. The planet's core can fix that. You have a laser. Please dig.",
-      when: () => (s.expeditions || 0) <= 1 && (s.best || 1) <= 1 && !s.dead && !s.story.fresh },
+      text: "Welcome aboard, contractor. You'll pick it up quickly. They always do. The station is running on fumes and optimism, mostly fumes. You have a laser. Please dig.",
+      when: () => (s.expeditions || 0) <= 1 && (s.best || 1) <= 1 && !s.dead && !s.story.fresh, past: () => true },
+    { id: "rocks10", act: 1, from: "Station Control",
+      text: "Ten rocks. We've authorised the trigger to hold itself down. It does not know where to look. That's still you.",
+      when: rocks10, past: rocks10 },
     { id: "firstdeath", act: 1, from: "Station Control",
       text: "Reactor empty, expedition over. This is normal and we budgeted for it. Credits carry over, so spend them and go back down.",
-      when: () => s.dead && (s.expeditions || 0) >= 1 },
+      when: () => s.dead && (s.expeditions || 0) >= 1, past: () => (s.expeditions || 0) > 1 || (s.best || 1) > 1 || (s.runs || 0) > 0 },
     { id: "boss1", act: 2, from: "Station Control",
       text: "That was a boss. Management has noted it and has not offered a raise. Multi-shot is now unlocked, which is more than we usually get out of one.",
-      when: () => (s.bosses || 0) >= 1 },
-    { id: "d25", act: 2, from: "Station Control",
-      text: "25 metres. Survey says the dust is behind you and the rock ahead is the kind that costs money to hit. Noted. Carry on.",
-      when: () => reach() >= 25 },
+      when: () => (s.bosses || 0) >= 1, past: () => best() > 5 },
+    { id: "reactor3", act: 2, from: "Station Control",
+      text: "Bigger battery, new hobby: it now leaks a little while you fire.",
+      when: () => (s.u[6] || 0) >= 3 && s.depth <= 40, past: () => (s.u[6] || 0) >= 3 || best() > 40 },
+    { id: "ore", act: 2, from: "Station Control",
+      text: "Something shiny. Accounts would like it. You should use it first.",
+      when: () => oreAll() > 0, past: () => oreAll() > 0 || best() > 30 },
+    { id: "cache1", act: 2, from: "Station Control",
+      text: "There's a marked box in the rock. It has your name on it. We didn't write it.",
+      when: () => cache(13), past: () => best() > 20 },
+    { id: "d25", ...at({ act: 2, from: "Station Control",
+      text: "25 metres. Survey says the dust is behind you and the rock ahead is the kind that costs money to hit. Noted. Carry on." }, 25) },
+    at({ id: "prestige16", act: 2, from: "Station Control",
+      text: "We can extract you now. You lose the guns and keep the lesson, which we're calling core shards." }, 16),
+    { id: "prestige1", act: 2, from: "Station Control",
+      text: "Extraction complete. You keep your core shards and shard upgrades; the rest is returned to the station. If anything feels unfamiliar, that's normal.",
+      when: () => (s.runs || 0) >= 1, past: () => (s.runs || 0) >= 1 },
+    { id: "cache40", act: 2, from: "Station Control",
+      text: "Another box. The serial number is older than the station. We've decided that's charming.",
+      when: () => cache(7), past: () => best() > 45 },
     { id: "art1", act: 2, from: "Cargo Log",
       text: "You pulled something old out of the rock. It's bagged and tagged. If it hums, tell us. If it hums your name, tell us faster.",
-      when: () => Object.keys(s.artifacts || {}).length >= 1 },
+      when: () => Object.keys(s.artifacts || {}).length >= 1, past: () => Object.keys(s.artifacts || {}).length >= 1 },
     { id: "d65", act: 3, from: "Station Control",
-      text: "65 metres: past the last good survey. The previous contractor's logs stop around here. We're sure it's a data-entry issue. Auto Pilot is available now: it aims for you, so one of us can stop worrying.",
-      when: () => reach() >= 65 },
+      text: () => (s.planet || 1) > 1
+        ? "65 metres. This is where we lost contact with you. Sorry. With the Foreman."
+        : "65 metres. This is where we lost contact with the Foreman. The radio gets nothing below here, so talk now.",
+      when: () => reach() >= 65, past: () => best() >= 65 },
     { id: "hard70", act: 3, from: "Station Control",
       text: "Fourteen bosses down. HARD CORE is now offered, at the top of the screen. It pays 1,000,000,000,000 credits and one final workshop session, then your next expedition is your last. The result goes in the local Hall of Fame. Escaping a planet in it opens Weapon Mastery. It is optional, and it is not subtle.",
-      when: () => (s.bosses || 0) >= 14 },
+      when: () => (s.bosses || 0) >= 14, past: () => best() >= 70 },
+    at({ id: "paperlog", act: 3, from: "Cargo Log",
+      text: "A paper log, wedged in the rock. It's in the Foreman's name and dated three weeks after we lost contact. Calendars are hard underground." }, 90),
     { id: "drill", act: 3, from: "Cargo Log",
       text: "That lost drill has an employee number etched on it. It matches yours. HR says this is a clerical error. HR has been saying that a lot lately.",
-      when: () => !!(s.artifacts && s.artifacts[1]) },
-    { id: "d150", act: 3, from: "Station Control",
-      text: "150 metres. The Foreman, our previous contractor, never reported anything this deep. Or reported it, and we lost the paperwork. One of those. Air Strike is available now, if you need to settle an argument with the rock.",
-      when: () => reach() >= 150 },
-    { id: "d250", act: 4, from: "Station Control",
-      text: "250 metres, the mantle. The rock gets denser, the budget does not. A prestige from here pays a Fusion Core, if you can stand to start over.",
-      when: () => reach() >= 250 },
-    { id: "prestige1", act: 4, from: "Station Control",
-      text: "Extraction complete. You keep your core shards, shard upgrades and any Fusion Cores; the rest of your gear is returned to the station, which is a nicer way to say we kept it. Back to the surface.",
-      when: () => (s.runs || 0) >= 1 },
+      when: () => art() && reach() >= 90, past: () => art() || best() >= 200 },
+    { id: "sniper", act: 3, from: "Station Control",
+      text: "We've issued you a sniper. It came already switched on. Please do not point it at the station.",
+      when: () => (s.bosses || 0) >= 20, past: () => best() >= 100 },
+    at({ id: "d150", act: 3, from: "Station Control",
+      text: "150 metres. The Foreman, our previous contractor, never reported anything this deep. Or reported it, and we lost the paperwork. One of those. Air Strike is available now, if you need to settle an argument with the rock." }, 150),
+    at({ id: "d250", act: 4, from: "Station Control",
+      text: "250 metres, the mantle. There's something in the Foreman's locker labelled PROJECT OMEGA. Prestige from down here and we can open it." }, 250),
+    { id: "firstcore", act: 4, from: "Station Control",
+      text: "Two guns, one trigger. The Foreman wanted all seven. The notes are very neat. The handwriting is familiar in a way we'd rather not discuss.",
+      when: () => (s.fusionCores || 0) >= 1 && !merged().length, past: () => merged().length > 0 },
+    { id: "merged", act: 4, from: "Station Control",
+      text: "It works. It's also underpowered. There's a bench for that.",
+      when: () => merged().length > 0, past: () => merged().length > 0 },
     { id: "prestige3", act: 4, from: "Station Control",
       text: "Third extraction. We've stopped sending the welcome packet. You know where the shaft is.",
-      when: () => (s.runs || 0) >= 3 },
-    { id: "d500", act: 4, from: "Station Control",
-      text: "500 metres. Endless is unlocked on the main menu. Also, you are halfway to the Guardian, by our maps. Our maps also say the Guardian is a lake. Please do not rely on our maps.",
-      when: () => reach() >= 500 },
-    { id: "d1000", act: 5, from: "Station Control",
-      text: "1,000 metres. Something large is down there that is not on the survey. The sensors call it the Guardian. We asked the sensors to be less dramatic. They declined.",
-      when: () => reach() >= 1000 },
+      when: () => (s.runs || 0) >= 3, past: () => (s.runs || 0) >= 3 },
+    at({ id: "d500", act: 4, from: "Station Control",
+      text: "Survey update: the rock is now coming to you. Don't let it arrive. Endless is also open on the main menu, if this was too restful." }, 501),
+    { id: "stuck", act: 5, from: "Station Control",
+      text: "Same depth twice. That isn't bad luck, that's the rock winning.",
+      when: () => { const e = s.story.ends || []; return s.dead && e.length === 2 && Math.min(e[0], e[1]) > 500 && Math.abs(e[0] - e[1]) <= 3; },
+      past: () => false },
+    at({ id: "d1000", act: 5, from: "Station Control",
+      text: "1,000 metres. Something large is down there that is not on the survey. The sensors call it the Guardian. We asked the sensors to be less dramatic. They declined." }, 1000),
     { id: "guardian", act: 5, from: "Station Control",
-      text: "The Guardian is down. We'd like to thank you formally. The thank-you is in the mail. The mail is on this same planet, so it's coming from below.",
-      when: () => !!s.guardianDefeated },
-    { id: "d10000", act: 6, from: "Station Control",
-      text: "10,000 metres. The core is warm now, and not in a geological way. The Foreman's last log says 'it's listening'. We have chosen to read that as 'it's lovely'.",
-      when: () => reach() >= 10000 },
-    { id: "d25000", act: 6, from: "Station Control",
-      text: "25,000 metres. Halfway to the core. The reactor on the station just briefly ran at your drill's frequency. Coincidence, per the written statement we issued before you asked.",
-      when: () => reach() >= 25000 },
+      text: "The Guardian is down. It was wearing a station tag, with a contract number two lower than yours. We'd like to thank you formally, and to stop discussing the tag.",
+      when: () => !!s.guardianDefeated, past: () => !!s.guardianDefeated },
+    { id: "omegafull", act: 6, from: "Station Control",
+      text: "Seven weapons, one trigger. The Foreman got to six. Don't ask how we know. Ask how you do.",
+      when: omegaFull, past: omegaFull },
+    at({ id: "d2500", act: 6, from: "Station Control",
+      text: "2,500 metres. The survey equipment has stopped giving numbers and started giving opinions." }, 2500),
+    at({ id: "d10000", act: 6, from: "Station Control",
+      text: "10,000 metres. The core is warm now, and not in a geological way. The Foreman's last log says 'it's listening'. We have chosen to read that as 'it's lovely'." }, 10000),
+    at({ id: "d25000", act: 6, from: "Station Control",
+      text: "25,000 metres. Halfway to the core. The reactor on the station just briefly ran at your drill's frequency. Coincidence, per the written statement we issued before you asked." }, 25000),
+    at({ id: "d40000", act: 6, from: "Station Control",
+      text: "40,000 metres. There is writing on the wall down here. Some of it is the Foreman's. Some of it is yours. Neither of you has been here, according to us." }, 40000),
+    { id: "sealed", act: 7, from: "Station Control",
+      text: "The last rock is sealed. It wants all seven weapons on one trigger, and it can tell. Merge them all, then come back.",
+      when: () => blocks.some((b) => b.finalRock && b.h > 0) && !(window.dzOmegaReady && window.dzOmegaReady()), past: () => false },
     { id: "breach", act: 7, from: "Station Control",
       text: "You broke the final rock. The core is open, the station is lit, and the Foreman's last entry has your handwriting on it. We will be discussing that later, in a meeting, forever.",
-      when: () => !!s.finalPending || (s.depth || 0) > 500 && !!s.endless },
+      when: () => !!s.planetComplete || (s.planet || 1) > 1, past: () => !!s.planetComplete || (s.planet || 1) > 1 },
+    { id: "newplanet", act: 7, from: "Station Control",
+      text: "Contract signed. Welcome aboard, contractor. You'll pick it up quickly.",
+      when: () => (s.planet || 1) > 1, past: () => (s.planet || 1) > 1 },
+    { id: "lastlog", act: 7, from: "Cargo Log",
+      text: "Day one. The station says it needs a contractor. I said yes. I think I always say yes.\nIf you are reading this, you dug all of it again. Well done. Leave the radio on longer than I did.",
+      when: () => !!s.planetDeclined, past: () => !!s.planetDeclined },
     { id: "endless", act: 8, from: "Station Control",
       text: "You are in Endless. There is no bottom now, only the leaderboard. The station has no further instructions, which is the most honest thing we have sent you.",
-      when: () => !!s.endless },
+      when: () => !!s.endless, past: () => !!s.endless },
   ];
+  const textOf = (b) => (typeof b.text === "function" ? b.text() : b.text);
   const N = BEATS.length;
 
   function state() {
-    if (!s.story || typeof s.story !== "object") {
-      s.story = { seen: {}, fresh: false };
-      /* an existing career: record what it already passed, without popping it all at once */
-      const old = (s.expeditions || 0) > 0 || (s.best || 1) > 1 || (s.runs || 0) > 0;
-      if (old) {
-        s.story.fresh = true;
-        BEATS.forEach((b) => {
-          try { if (b.id !== "premise" && b.when()) s.story.seen[b.id] = 1; } catch (e) {}
-        });
-        s.story.seen.premise = 1;
-        try { save(); } catch (e) {}
-      }
-    }
+    /* a brand new career already counts its first expedition, so that alone does not make it an old one */
+    const old = () => (s.expeditions || 0) > 1 || (s.best || 1) > 1 || (s.runs || 0) > 0;
+    if (!s.story || typeof s.story !== "object") s.story = { seen: {}, fresh: old() };
     if (!s.story.seen) s.story.seen = {};
+    if (s.story.v !== 2) {
+      /* an existing career: what it already passed goes to the log, without popping it all at once */
+      if (old()) {
+        BEATS.forEach((b) => {
+          try { if (b.past()) s.story.seen[b.id] = 1; } catch (e) {}
+        });
+      }
+      s.story.v = 2;
+      try { save(); } catch (e) {}
+    }
     return s.story;
+  }
+
+  /* two dives in a row ending at the same depth, and the lost drill the story depends on */
+  let wasDead = null;
+  function watch(t) {
+    if (wasDead === false && s.dead) {
+      t.ends = (t.ends || []).concat(s.depth).slice(-2);
+      try { save(); } catch (e) {}
+    }
+    wasDead = !!s.dead;
+    if (!t.seen.drill && reach() >= 200 && !art()) {
+      s.artifacts = s.artifacts || {};
+      s.artifacts[1] = 1;
+      if (window.toast) toast("RECOVERED · Lost drill");
+      try { save(); } catch (e) {}
+    }
   }
 
   let card = null, timer = 0, cardBeat = null;
@@ -45555,7 +45617,8 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     const sm = document.createElement("small");
     sm.textContent = "📻 " + b.from.toUpperCase() + " · " + ACTS[b.act];
     const tx = document.createElement("span");
-    tx.textContent = b.text;
+    tx.textContent = textOf(b);
+    tx.style.whiteSpace = "pre-line";
     const hint = document.createElement("i");
     hint.textContent = "Tap to continue · saved in Menu → Dispatch log";
     card.append(sm, tx, hint);
@@ -45594,7 +45657,8 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       const sm = document.createElement("small");
       sm.textContent = seen[b.id] ? b.from.toUpperCase() : "SIGNAL NOT YET RECEIVED";
       const tx = document.createElement("span");
-      tx.textContent = seen[b.id] ? b.text : "Keep digging.";
+      tx.textContent = seen[b.id] ? textOf(b) : "Keep digging.";
+      tx.style.whiteSpace = "pre-line";
       d.append(sm, tx);
       inn.appendChild(d);
     });
@@ -45610,6 +45674,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     try {
       if (typeof s === "undefined" || !s) return;
       const t = state();
+      watch(t);
       if (blocked()) {
         /* a report or menu opened: pull the card back and show it again later */
         if (card && cardBeat) {
@@ -45627,7 +45692,6 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
           t.seen[b.id] = 1;
           try { save(); } catch (e) {}
           if (window.dzQuiet && dzQuiet("dispatch")) continue;
-          if (b.id === "boss1" && !(s.tut && s.tut.off)) continue;
           show(b);
           return;
         }
@@ -45944,7 +46008,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V1.9.4";
+  const VER="V2.0.0";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46144,7 +46208,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V1.9.4",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V2.0.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46620,7 +46684,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 /* V1.9.1: save backup, banner popups, fixed control slots, sound default, crash reports */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VER = "V1.9.4";
+  const VER = "V2.0.0";
 
   const css = document.createElement("style");
   css.textContent =
@@ -46812,4 +46876,18 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   }, 500);
 })();
 </script>
-<style id="shardUi">html body #stats#stats#stats>div.dzShardCell.dzShardCell{display:none!important}html body #stats#stats#stats,html.sk23.pageShop body:not(.combat) #androidHud #stats#stats,html.sk23 body.combat #androidHud #stats#stats{grid-template-columns:0.8fr 1.5fr 1fr!important}</style></body></html>
+<style id="shardUi">html body #stats#stats#stats>div.dzShardCell.dzShardCell{display:none!important}html body #stats#stats#stats,html.sk23.pageShop body:not(.combat) #androidHud #stats#stats,html.sk23 body.combat #androidHud #stats#stats{grid-template-columns:0.8fr 1.5fr 1fr!important}</style><script id="dzGate">
+/* V2.0.0: the last rock only takes damage once every weapon is merged and awake */
+(function () {
+  window.dzOmegaReady = () => { const g = omegaGroup(-1); return !!g && g.parts.length === fusionWeapons.length; };
+  let told = 0;
+  const base = hit;
+  hit = function (b, ...args) {
+    if (b && b.finalRock && !window.dzOmegaReady()) {
+      if (Date.now() - told > 6000 && window.toast) { told = Date.now(); toast("SEALED · merge all seven weapons on Project Omega"); }
+      return;
+    }
+    return base(b, ...args);
+  };
+})();
+</script></body></html>

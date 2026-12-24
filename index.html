@@ -3374,7 +3374,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "♪ Audio settings");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.9.1");
+    const ver = mk("div", null, "Version V1.9.2");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -5719,7 +5719,7 @@ function fusionDescription(i) {
 document.addEventListener("change", (e) => {
   if (e.target.id === "fusionA" || e.target.id === "fusionB") update();
 });
-function fusionUpgradeHTML(){let f=equippedFusion();if(!f)return '';return '<div class="wide">'+(omegaName(f)==='OMEGA'?'OMEGA WORKBENCH':'FUSION WORKBENCH')+' · '+(f.parts||[f.a,f.b]).map(fusionName).join(' + ')+' · Permanent component levels</div>'+['Primary amplifier','Secondary payload','Effect reach'].map((n,i)=>`<button class="upgrade" data-fm12="${i}"><b>${n} · Lv ${fusionLv(f,i)}</b><span>${fmt(fusionCost(f,i))} credits</span></button>`).join('')}
+function fusionUpgradeHTML(){let f=equippedFusion();if(!f)return '';return '<div class="wide">'+(omegaName(f)==='OMEGA'?'OMEGA WORKBENCH':'FUSION WORKBENCH')+' · '+(f.parts||[f.a,f.b]).map(fusionName).join(' + ')+' · Component levels</div>'+['Primary amplifier','Secondary payload','Effect reach'].map((n,i)=>`<button class="upgrade" data-fm12="${i}"><b>${n} · Lv ${fusionLv(f,i)}</b><span>${fmt(fusionCost(f,i))} credits</span></button>`).join('')}
 /* replacement for fusionPanel(): says what a merge needs, never offers one that cannot work */
 function omegaBlocker(choices) {
   if (s.mode === "solo") return "Merging is not available in a single-weapon career.";
@@ -5734,7 +5734,7 @@ function omegaBlocker(choices) {
       how = s.bosses >= next.need
         ? " Next: " + fusionName(next.w) + ". Break open its marked cache in the rock."
         : " Next: " + fusionName(next.w) + ". Beat the " + next.need * 5 + "m boss, then break open its marked cache in the rock.";
-    return "You only have one thing to merge (" + (choices[0] ? choices[0].name : "nothing") + "). Prestige resets weapons, so unlock another one first." + how;
+    return (choices[0] ? "You only have one thing to merge (" + choices[0].name + ")." : "Nothing is free to merge right now.") + " Unlock another weapon first." + how;
   }
   if (!s.creative && !s.fusionCores) return "You have no Fusion Core. A prestige from 250m or deeper pays one.";
   return "";
@@ -5773,12 +5773,13 @@ function fusionPanel() {
     body = `<div class="wide">1. Pick the weapon that fires</div><select id="omegaA" aria-label="Weapon that fires">${omegaOptions(choices, p.a)}</select><div class="wide">2. Pick what it gains</div><select id="omegaB" aria-label="Weapon to add">${omegaOptions(choices, p.b, p.a)}</select><button id="omegaMerge" class="wide">Assemble · 1 Core</button>`;
   }
   return (
-    `<div class="wide"><b>PROJECT OMEGA</b> · ${cores} core${cores === 1 ? "" : "s"} · Merge two weapons into one that fires with both effects. Costs 1 core and lasts until you prestige. Components keep their upgrades.</div>` +
+    `<div class="wide"><b>PROJECT OMEGA</b> · ${cores} core${cores === 1 ? "" : "s"} · Merge two weapons into one that fires with both effects. Costs 1 core and is kept through prestige: it wakes up once you have found all its weapons again. Its own upgrade levels reset.</div>` +
     body +
     omegaGroups()
       .map(
-        (g) =>
-          `<div class="wide"><b>${omegaName(g)}</b> · ${g.parts.map(fusionName).join(" + ")}<br>Driving component <select data-omega-driver="${g.id}">${g.parts.map((w) => `<option value="${w}" ${w === g.a ? "selected" : ""}>${fusionName(w)}</option>`).join("")}</select><button data-omega-equip="${g.id}">Select assembly</button></div>`,
+        (g) => omegaMissing(g).length
+          ? `<div class="wide dzOmegaWhy"><b>${omegaName(g)}</b> · ${g.parts.map(fusionName).join(" + ")}<br>Asleep. Find ${omegaMissing(g).map(fusionName).join(", ")} again to wake it.</div>`
+          : `<div class="wide"><b>${omegaName(g)}</b> · ${g.parts.map(fusionName).join(" + ")}<br>Driving component <select data-omega-driver="${g.id}">${g.parts.map((w) => `<option value="${w}" ${w === g.a ? "selected" : ""}>${fusionName(w)}</option>`).join("")}</select><button data-omega-equip="${g.id}">Select assembly</button></div>`,
       )
       .join("")
   );
@@ -5949,7 +5950,7 @@ $("panel").onclick = (e) => {
     b.id === "rebirth" &&
     reward() &&
     confirm(
-      "Prestige? Everything resets to zero (credits, depth, upgrades, weapons, bosses, Forge). You keep only your core shards and shard upgrades.",
+      "Prestige? Everything resets to zero (credits, depth, upgrades, weapons, bosses, Forge). You keep your core shards, shard upgrades, unspent Fusion Cores and fusions (asleep until you find their weapons again).",
     )
   ) {
     if (s.depth >= 250) {
@@ -5970,7 +5971,8 @@ $("panel").onclick = (e) => {
     s.research = {};
     s.fusions = [];
     s.fusionActive = null;
-    s.omegaGroups = [];
+    s.omegaGroups = (s.omegaGroups || []).map((g) => ({ ...g, mods: [0, 0, 0] }));
+    s.bounce = false;
     s.mono = 0;
     s.airCount = 0;
     s.airAmp = 0;
@@ -5997,6 +5999,7 @@ $("panel").onclick = (e) => {
     over = 0;
     pulse = 0;
     layer();
+    render();
     toast("CORE SHARDS ACQUIRED");
   }
   if (b.id === "reset" && confirm("Permanently erase all progress?")) {
@@ -6550,7 +6553,7 @@ function statPreview(fn, i, l, max = Infinity) {
     compareStats(fn(i, l), fn(i, Math.min(max, l + 1)))
   );
 }
-function helpFor(b){if(!b)return '';if(b.dataset.fusion!==undefined){let f=(s.fusions||[]).find(f=>f.id===+b.dataset.fusion);return f?fusionName(f.a)+' + '+fusionName(f.b)+'\nFire '+fusionName(f.a)+' to trigger: '+fusionDescription(f.b)+'\nTap to equip this permanent combination.': '';}if(b.dataset.dock!==undefined){let i=+b.dataset.dock;if(pilotEnabled())return (i<0?"Laser":wn[i])+" · "+(pilotAllows(i)?"Allowed":"Blocked")+". Tap to change Auto Pilot permission.";if(i<0)return 'Laser · Standard mining beam. Switching from Bounce converts balls if Grenade is unlocked.';return wn[i]+'\n'+weaponHelp[i]+statPreview(weaponStats,i,s.weapons[i]);}if(b.dataset.ore!==undefined){let i=+b.dataset.ore,l=fm(i,forgeWeapon,forgeHead);return oreNames[i]+' · Lv '+l+'/20\n'+oreEffects[i]+' per level\n'+(l>=20?'MAX':'Automatically evolves after '+(8+4*l*l)+' deposits mined by this head')}if(b.dataset.mm!==undefined)return ['Increase shots per second for every launcher.','Add an independent launcher, up to nine.','Increase splash radius; nearby blocks receive partial damage.'][+b.dataset.mm];if(b.dataset.fm12!==undefined)return ['Increase the primary weapon impact by 18% per level.','Increase secondary effect damage by 22% per level.','Expand area or add ricochet targets where supported.'][+b.dataset.fm12];if(b.dataset.bm!==undefined){let i=+b.dataset.bm;return bounceNames[i]+'\n'+bounceHelp[i]+statPreview(bounceStats,i,bounceLevel(i),20)}if(b.dataset.u!==undefined){let i=+b.dataset.u;return names[i]+' · Level '+s.u[i]+'\n'+upgradeHelp[i]+statPreview(upgradeStats,i,s.u[i])}if(b.dataset.w!==undefined){let i=+b.dataset.w;return wn[i]+' · Level '+(1+s.weapons[i])+'\n'+weaponHelp[i]+statPreview(weaponStats,i,s.weapons[i])}if(b.dataset.p!==undefined)return pn[+b.dataset.p]+'\n'+pd[+b.dataset.p];return ({fusionA:'Primary weapon: fire this weapon to activate the equipped fusion.',fusionB:'Secondary weapon: adds its listed effect to primary weapon impacts.',fuse:'Spend one Fusion Core to permanently unlock the selected combination. Earn another core by Prestiging at 250m or deeper.',fusionOff:'Unequip the current fusion without deleting it or spending a core.',sniperManual:'Toggle Sniper after defeating the 100m Core. Wall ricochets seek valuable blocks.',sniper:'Unlocked at 100m. Each ball that hits a wall redirects toward the highest-credit-value surviving block while retaining speed and damage.',helpToggle:'Inspection mode: tap controls to read their function without activating them.',rebirth:'Reset ordinary upgrades for permanent core shards. Prestige at 250m or deeper also earns one Fusion Core.',escapeRun:"Return to base immediately. Costs 20% of your current credit balance, rounded up. Disabled during the final Hardcore expedition.",multi:weaponHelp[0],pilot:'Unlock at 65m. Targets valuable blocks and selects a primary weapon using estimated effective DPS. Auto fire is separate. Bounce and Grenade aim without moving the carriage.',hard:hardWarning,ann:weaponHelp[6],bounce:'Ricocheting balls. Switch to Laser to convert active balls into grenades.',kami:weaponHelp[12],pulse:weaponHelp[1],over:weaponHelp[5]})[b.id]||'';}
+function helpFor(b){if(!b)return '';if(b.dataset.fusion!==undefined){let f=(s.fusions||[]).find(f=>f.id===+b.dataset.fusion);return f?fusionName(f.a)+' + '+fusionName(f.b)+'\nFire '+fusionName(f.a)+' to trigger: '+fusionDescription(f.b)+'\nTap to equip this permanent combination.': '';}if(b.dataset.dock!==undefined){let i=+b.dataset.dock;if(pilotEnabled())return (i<0?"Laser":wn[i])+" · "+(pilotAllows(i)?"Allowed":"Blocked")+". Tap to change Auto Pilot permission.";if(i<0)return 'Laser · Standard mining beam. Switching from Bounce converts balls if Grenade is unlocked.';return wn[i]+'\n'+weaponHelp[i]+statPreview(weaponStats,i,s.weapons[i]);}if(b.dataset.ore!==undefined){let i=+b.dataset.ore,l=fm(i,forgeWeapon,forgeHead);return oreNames[i]+' · Lv '+l+'/20\n'+oreEffects[i]+' per level\n'+(l>=20?'MAX':'Automatically evolves after '+(8+4*l*l)+' deposits mined by this head')}if(b.dataset.mm!==undefined)return ['Increase shots per second for every launcher.','Add an independent launcher, up to nine.','Increase splash radius; nearby blocks receive partial damage.'][+b.dataset.mm];if(b.dataset.fm12!==undefined)return ['Increase the primary weapon impact by 18% per level.','Increase secondary effect damage by 22% per level.','Expand area or add ricochet targets where supported.'][+b.dataset.fm12];if(b.dataset.bm!==undefined){let i=+b.dataset.bm;return bounceNames[i]+'\n'+bounceHelp[i]+statPreview(bounceStats,i,bounceLevel(i),20)}if(b.dataset.u!==undefined){let i=+b.dataset.u;return names[i]+' · Level '+s.u[i]+'\n'+upgradeHelp[i]+statPreview(upgradeStats,i,s.u[i])}if(b.dataset.w!==undefined){let i=+b.dataset.w;return wn[i]+' · Level '+(1+s.weapons[i])+'\n'+weaponHelp[i]+statPreview(weaponStats,i,s.weapons[i])}if(b.dataset.p!==undefined)return pn[+b.dataset.p]+'\n'+pd[+b.dataset.p];return ({fusionA:'Primary weapon: fire this weapon to activate the equipped fusion.',fusionB:'Secondary weapon: adds its listed effect to primary weapon impacts.',fuse:'Spend one Fusion Core to permanently unlock the selected combination. Earn another core by Prestiging at 250m or deeper.',fusionOff:'Unequip the current fusion without deleting it or spending a core.',sniperManual:'Toggle Sniper after defeating the 100m Core. Wall ricochets seek valuable blocks.',sniper:'Unlocked at 100m. Each ball that hits a wall redirects toward the highest-credit-value surviving block while retaining speed and damage.',helpToggle:'Inspection mode: tap controls to read their function without activating them.',rebirth:'Reset ordinary upgrades for permanent core shards. Prestige at 250m or deeper also earns one Fusion Core. Fusions are kept.',escapeRun:"Return to base immediately. Costs 20% of your current credit balance, rounded up. Disabled during the final Hardcore expedition.",multi:weaponHelp[0],pilot:'Unlock at 65m. Targets valuable blocks and selects a primary weapon using estimated effective DPS. Auto fire is separate. Bounce and Grenade aim without moving the carriage.',hard:hardWarning,ann:weaponHelp[6],bounce:'Ricocheting balls. Switch to Laser to convert active balls into grenades.',kami:weaponHelp[12],pulse:weaponHelp[1],over:weaponHelp[5]})[b.id]||'';}
 const originalUpgradeHelp = helpFor;
 function bulkTooltip(b){if(!b)return null;let d=b.dataset,i,l,max=Infinity,price,stats,name,desc,valid=true,shards=false,offset=0,notApplicable=false;
 if(d.u!==undefined){i=+d.u;l=s.u[i];max=v10UpgradeCap(i);price=x=>Math.floor(base[i]*1.72**x);stats=upgradeStats;name=names[i];desc=upgradeHelp[i];valid=!(i===4&&s.mode==='solo');}
@@ -9407,8 +9410,14 @@ function omegaGroups() {
   }
   return s.omegaGroups;
 }
+function omegaMissing(g) {
+  return g.parts.filter((w) => w !== -1 && !unlocked(w));
+}
+function omegaClaimed(w) {
+  return omegaGroups().some((g) => g.parts.includes(w));
+}
 function omegaGroup(w) {
-  return omegaGroups().find((g) => g.parts.includes(w));
+  return omegaGroups().find((g) => g.parts.includes(w) && !omegaMissing(g).length);
 }
 function omegaSelectable(w) {
   let g = omegaGroup(w);
@@ -9423,14 +9432,14 @@ function omegaName(g) {
 }
 function omegaChoices() {
   return [
-    ...omegaGroups().map((g) => ({
+    ...omegaGroups().filter((g) => !omegaMissing(g).length).map((g) => ({
       key: "g:" + g.id,
       name: omegaName(g),
       parts: g.parts,
       group: g,
     })),
     ...fusionWeapons
-      .filter((w) => (w === -1 || unlocked(w)) && !omegaGroup(w))
+      .filter((w) => (w === -1 || unlocked(w)) && !omegaClaimed(w))
       .map((w) => ({ key: "w:" + w, name: fusionName(w), parts: [w] })),
   ];
 }
@@ -9496,7 +9505,7 @@ $("panel").onclick = function (e) {
       toast("Pick two different weapons");
       return;
     }
-    if (!confirm("Permanently assemble " + a.name + " + " + c.name + "?")) return;
+    if (!confirm("Assemble " + a.name + " + " + c.name + "? You keep it through prestige.")) return;
     let g = omegaMerge(a, c);
     if (!g) return;
     s.omegaGroups = omegaGroups().filter((q) => q !== a.group && q !== c.group);
@@ -45902,7 +45911,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V1.9.1";
+  const VER="V1.9.2";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46102,7 +46111,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V1.9.1",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V1.9.2",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46578,7 +46587,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 /* V1.9.1: save backup, banner popups, fixed control slots, sound default, crash reports */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VER = "V1.9.1";
+  const VER = "V1.9.2";
 
   const css = document.createElement("style");
   css.textContent =

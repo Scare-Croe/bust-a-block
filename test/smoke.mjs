@@ -158,6 +158,14 @@ try {
   check('restore brings the career back and touches nothing else', after.d === before.d && after.b === before.b && after.other === 'keep', { before, after });
   }
 
+  /* merge two weapons, then prestige for real: the fusion stays, sleeps until its weapons are found again, then wakes */
+  const fusion = await run(`(async()=>{window.confirm=()=>true;const tick=()=>new Promise(r=>setTimeout(r,400));const tab=()=>[...document.querySelectorAll('nav button')].find(b=>/prestige/i.test(b.textContent)).click();const panel=()=>document.querySelector('#panel').textContent;
+    s.dead=true;s.depth=260;s.bosses=8;s.weaponFinds={7:true};s.omegaGroups=[];s.fusionUnlocked=true;s.fusionCores=1;tab();await tick();document.querySelector('#omegaMerge').click();await tick();const merged=omegaGroups().map(g=>g.parts.join('+')).join();
+    s.dead=true;s.depth=260;tab();await tick();const b=document.querySelector('#rebirth');b.disabled=false;b.click();await tick();
+    const after={kept:omegaGroups().map(g=>g.parts.join('+')).join(),cores:s.fusionCores,asleep:!omegaGroup(-1),shown:/Asleep\\. Find Bounce/.test(panel()),offered:omegaChoices().length};
+    s.bosses=8;s.weaponFinds={7:true};render();await tick();return{merged,after,awake:!!omegaGroup(7),stillAsleepText:/Asleep/.test(panel())}})()`);
+  check('a fusion survives prestige and wakes when its weapon is found again', fusion.merged === '-1+7' && fusion.after.kept === '-1+7' && fusion.after.cores === 1 && fusion.after.asleep && fusion.after.shown && fusion.after.offered === 0 && fusion.awake && !fusion.stillAsleepText, fusion);
+
   const sw = await run(`(async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return 'website copy only';const r=await Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,8000))]);if(!r)return 'no worker';const c=await caches.open('bab-page-v1');return (await c.keys()).length})()`);
   if (sw === 'website copy only') console.log('  skip  offline support (this copy was not built for the website)');
   else {

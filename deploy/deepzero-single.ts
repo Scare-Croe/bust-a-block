@@ -134,7 +134,7 @@ async function handle(req: Req, store: Store, now = Date.now()): Promise<Res> {
   if (route === '/health') return ok({ ok: true, deepzero: true, version: 3 });
 
   if (req.method === 'GET' && route === '/api/leaderboard') {
-    const limit = Math.max(1, Math.min(200, parseInt(req.query.get('limit') || '', 10) || 100));
+    const limit = Math.max(1, Math.min(500, parseInt(req.query.get('limit') || '', 10) || 100));
     const sortKey = STATS[req.query.get('stat') || ''] ? (req.query.get('stat') as string) : 'deepest';
     const week = weekOf(now);
     const all = (await store.listPublic()).filter((p) => p.best && Object.keys(p.best).length && (sortKey !== 'wkDepth' || p.best.wkId === week));

@@ -3374,7 +3374,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "☰ MENU · Audio & save management");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V1.8.0");
+    const ver = mk("div", null, "Version V1.9.0");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -42060,6 +42060,11 @@ html.sk23 #weaponReadout {
     ["arctic", "Arctic", "#5fc4d4"],
     ["ember", "Ember", "#d98b4e"],
     ["arcade", "Arcade", "#9a82c8"],
+    ["crimson", "Crimson", "#e0506a"],
+    ["gold", "Gold", "#e0b040"],
+    ["violet", "Violet", "#a070e0"],
+    ["mono", "Mono", "#b0b0b0"],
+    ["ocean", "Ocean", "#3a8ee0"],
   ];
   const SKEY = "bab-skin-v23";
   let skin = "toxic";
@@ -42069,6 +42074,12 @@ html.sk23 #weaponReadout {
   } catch (e) {}
   root.dataset.skin = skin;
   function setSkin(k) {
+    if (window.dzUiOwned && !window.dzUiOwned(k)) {
+      try {
+        toast("Locked · " + window.dzUiNeed(k));
+      } catch (e) {}
+      return;
+    }
     skin = k;
     root.dataset.skin = k;
     try {
@@ -42416,96 +42427,48 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
   const CAT = {
     laser: [
       { id: "neon", name: "Neon Forge", sw: "#69ffcf", d: { laser: "#69ffcf" } },
-      {
-        id: "crimson",
-        name: "Crimson Lance",
-        sw: "#ff4d6d",
-        d: { laser: "#ff4d6d" },
-        need: { t: "depth", v: 10 },
-      },
-      {
-        id: "solar",
-        name: "Solar Flare",
-        sw: "#ffd24d",
-        d: { laser: "#ffd24d" },
-        need: { t: "bosses", v: 3 },
-      },
-      {
-        id: "void",
-        name: "Void Lance",
-        sw: "#b27bff",
-        d: { laser: "#b27bff" },
-        need: { t: "depth", v: 50 },
-      },
+      { id: "crimson", name: "Crimson Lance", sw: "#ff4d6d", d: { laser: "#ff4d6d" }, need: { t: "ach", v: "50m reached" } },
+      { id: "solar", name: "Solar Flare", sw: "#ffd24d", d: { laser: "#ffd24d" }, need: { t: "ach", v: "Blast pulse" } },
+      { id: "void", name: "Void Lance", sw: "#b27bff", d: { laser: "#b27bff" }, need: { t: "ach", v: "100m reached" } },
+      { id: "aqua", name: "Aqua Beam", sw: "#4de8ff", d: { laser: "#4de8ff" }, need: { t: "ach", v: "Arc lightning" } },
+      { id: "rose", name: "Rose Quartz", sw: "#ff8ad8", d: { laser: "#ff8ad8" }, need: { t: "ach", v: "Mining drones" } },
+      { id: "verdant", name: "Verdant Ray", sw: "#8aff4d", d: { laser: "#8aff4d" }, need: { t: "ach", v: "Monolith Extraction" } },
+      { id: "white", name: "White Hot", sw: "#ffffff", d: { laser: "#ffffff" }, need: { t: "ach", v: "Sniper" } },
+      { id: "gilded", name: "Gilded Beam", sw: "#ffe066", d: { laser: "#ffe066" }, need: { t: "ach", v: "Guardian defeated" } },
+      { id: "omega", name: "Omega Ray", sw: "#ff7a00", d: { laser: "#ff7a00" }, need: { t: "ach", v: "WE ARE ONE" } },
     ],
     blocks: [
       { id: "stone", name: "Standard Rock", sw: "#6b5a4a", d: {} },
-      {
-        id: "obsidian",
-        name: "Obsidian",
-        sw: "#2b2438",
-        d: { tint: "#2b2438", amt: 0.72, edge: "#ff5fd066", crack: "#ff5fd0dd", dark: "#0a0710" },
-        need: { t: "depth", v: 15 },
-      },
-      {
-        id: "frost",
-        name: "Frostbite",
-        sw: "#8fc8e8",
-        d: { tint: "#8fc8e8", amt: 0.6, edge: "#d8f2ff77", crack: "#ffffffcc", dark: "#16324a" },
-        need: { t: "bosses", v: 2 },
-      },
-      {
-        id: "magma",
-        name: "Magma Core",
-        sw: "#9a3516",
-        d: { tint: "#7a2a14", amt: 0.68, edge: "#ff8a4c77", crack: "#ffb13bee", dark: "#2a0c05" },
-        need: { t: "depth", v: 40 },
-      },
+      { id: "obsidian", name: "Obsidian", sw: "#2b2438", d: { tint: "#2b2438", amt: 0.72, edge: "#ff5fd077", crack: "#ffafe8dd", dark: "#0d0b11" }, need: { t: "ach", v: "75m reached" } },
+      { id: "frost", name: "Frostbite", sw: "#8fc8e8", d: { tint: "#8fc8e8", amt: 0.6, edge: "#d8f2ff77", crack: "#ecf9ffdd", dark: "#2b3c46" }, need: { t: "ach", v: "Homing missiles" } },
+      { id: "magma", name: "Magma Core", sw: "#7a2a14", d: { tint: "#7a2a14", amt: 0.68, edge: "#ff8a4c77", crack: "#ffc5a6dd", dark: "#250d06" }, need: { t: "ach", v: "125m reached" } },
+      { id: "sandstone", name: "Sandstone", sw: "#c9a56a", d: { tint: "#c9a56a", amt: 0.55, edge: "#fff0c077", crack: "#fff8e0dd", dark: "#3c3220" }, need: { t: "ach", v: "175m reached" } },
+      { id: "jade", name: "Jade Seam", sw: "#3fa77a", d: { tint: "#3fa77a", amt: 0.6, edge: "#c8ffe877", crack: "#e4fff4dd", dark: "#133225" }, need: { t: "ach", v: "Reactor siphon" } },
+      { id: "ruby", name: "Ruby Vein", sw: "#b3263e", d: { tint: "#b3263e", amt: 0.6, edge: "#ff9aae77", crack: "#ffcdd7dd", dark: "#360b13" }, need: { t: "ach", v: "Hard Core Finisher" } },
+      { id: "goldvein", name: "Gold Vein", sw: "#d4a84a", d: { tint: "#d4a84a", amt: 0.55, edge: "#fff2b077", crack: "#fff9d8dd", dark: "#403216" }, need: { t: "ach", v: "Endless Cycle" } },
+      { id: "voidstone", name: "Void Stone", sw: "#1a1030", d: { tint: "#1a1030", amt: 0.75, edge: "#8a5cff77", crack: "#c5aeffdd", dark: "#08050e" }, need: { t: "ach", v: "Am I Ready?" } },
     ],
     shaft: [
       { id: "teal", name: "Deep Teal", sw: "#25323c", d: {} },
-      {
-        id: "vault",
-        name: "Crimson Vault",
-        sw: "#5a2328",
-        d: {
-          wall: ["#6b3036", "#4a2328", "#7a3d44", "#522a30", "#3f2327"],
-          wallBase: "#2a1214",
-          bg: ["#3a1a22", "#1c0d12", "#0c0508"],
-          grid: "#a0535f22",
-        },
-        need: { t: "depth", v: 20 },
-      },
-      {
-        id: "abyss",
-        name: "Violet Abyss",
-        sw: "#3a2d6a",
-        d: {
-          wall: ["#4a3d78", "#352c58", "#5b4c8c", "#3e3466", "#2d2650"],
-          wallBase: "#150f2a",
-          bg: ["#2a2050", "#120d2a", "#07040f"],
-          grid: "#8a73d422",
-        },
-        need: { t: "bosses", v: 4 },
-      },
-      {
-        id: "gold",
-        name: "Gold Mine",
-        sw: "#8a6a1e",
-        d: {
-          wall: ["#8a6a2e", "#5e4a22", "#a07c36", "#6f5826", "#4f4020"],
-          wallBase: "#2a200c",
-          bg: ["#3a2e14", "#1a1408", "#0a0803"],
-          grid: "#d4a84a22",
-        },
-        need: { t: "depth", v: 60 },
-      },
+      { id: "vault", name: "Crimson Vault", sw: "#5a2328", d: { wall: ["#6e3d42","#4d1e22","#7e5357","#562126","#3f191c"], wallBase: "#1b0b0c", bg: ["#321316","#17090a","#090404"], grid: "#94707322" }, need: { t: "ach", v: "25m reached" } },
+      { id: "abyss", name: "Violet Abyss", sw: "#3a2d6a", d: { wall: ["#52467c","#31265a","#655b8b","#372b65","#29204a"], wallBase: "#110e20", bg: ["#20193a","#0f0b1b","#06050b"], grid: "#7f779e22" }, need: { t: "ach", v: "Auto Pilot" } },
+      { id: "gold", name: "Gold Mine", sw: "#8a6a1e", d: { wall: ["#987c39","#755a1a","#a48b50","#83651d","#614a15"], wallBase: "#292009", bg: ["#4c3a11","#231b08","#0e0b03"], grid: "#b39e6d22" }, need: { t: "ach", v: "150m reached" } },
+      { id: "frozen", name: "Frozen Hollow", sw: "#2a5a78", d: { wall: ["#446e88","#244d66","#597e96","#285672","#1d3f54"], wallBase: "#0d1b24", bg: ["#173242","#0b171e","#04090c"], grid: "#7594a722" }, need: { t: "ach", v: "Air Strike" } },
+      { id: "jadet", name: "Jade Temple", sw: "#1f5a48", d: { wall: ["#3a6e5e","#1a4d3d","#507e70","#1d5644","#163f32"], wallBase: "#091b16", bg: ["#113228","#081712","#030907"], grid: "#6d948822" }, need: { t: "ach", v: "Fusion unlocked" } },
+      { id: "forge", name: "Ember Forge", sw: "#6a2a10", d: { wall: ["#7c442d","#5a240e","#8b5945","#65280f","#4a1d0b"], wallBase: "#200d05", bg: ["#3a1709","#1b0b04","#0b0402"], grid: "#9e756422" }, need: { t: "ach", v: "Hard Core" } },
+      { id: "starfield", name: "Starfield", sw: "#14143a", d: { wall: ["#303052","#111131","#484865","#131337","#0e0e29"], wallBase: "#060611", bg: ["#0b0b20","#05050f","#020206"], grid: "#66667f22" }, need: { t: "ach", v: "250m reached" } },
+      { id: "mantle", name: "Core Mantle", sw: "#7a1a10", d: { wall: ["#8a352d","#68160e","#974c45","#74190f","#55120b"], wallBase: "#250805", bg: ["#430e09","#1f0704","#0c0302"], grid: "#a96a6422" }, need: { t: "ach", v: "500m reached" } },
     ],
     ui: [
       { id: "toxic", name: "Toxic", sw: "#9ccf6a", d: {} },
-      { id: "arctic", name: "Arctic", sw: "#5fc4d4", d: {} },
-      { id: "ember", name: "Ember", sw: "#d98b4e", d: {} },
-      { id: "arcade", name: "Arcade", sw: "#9a82c8", d: {} },
+      { id: "arcade", name: "Arcade", sw: "#9a82c8", d: {}, need: { t: "ach", v: "Multi-shot" } },
+      { id: "arctic", name: "Arctic", sw: "#5fc4d4", d: {}, need: { t: "ach", v: "First Prestige" } },
+      { id: "ember", name: "Ember", sw: "#d98b4e", d: {}, need: { t: "ach", v: "Singularity" } },
+      { id: "crimson", name: "Crimson", sw: "#e0506a", d: {}, need: { t: "ach", v: "Annihilation" } },
+      { id: "gold", name: "Gold", sw: "#e0b040", d: {}, need: { t: "ach", v: "Guardian defeated" } },
+      { id: "violet", name: "Violet", sw: "#a070e0", d: {}, need: { t: "ach", v: "Gravity well" } },
+      { id: "mono", name: "Mono", sw: "#b0b0b0", d: {}, need: { t: "ach", v: "Kamikaze" } },
+      { id: "ocean", name: "Ocean", sw: "#3a8ee0", d: {}, need: { t: "ach", v: "Freeze ray" } },
     ],
   };
 
@@ -42520,6 +42483,11 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
     const v = JSON.parse(localStorage.getItem(KEY) || "null");
     if (v && v.equipped) st = Object.assign(st, v);
     st.all = false;
+    if (st.ownedV !== 2) {
+      st.owned = {};
+      st.ownedV = 2;
+      st.seeded = false;
+    }
   } catch (e) {}
   const persist = () => {
     try {
@@ -42549,17 +42517,21 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
     return { depth, bosses };
   }
   const needMet = (sk, p) =>
-    !sk.need || (sk.need.t === "depth" ? p.depth >= sk.need.v : p.bosses >= sk.need.v);
+    !sk.need || (sk.need.t === "ach" ? !!(window.dzEarned && window.dzEarned(sk.need.v)) : sk.need.t === "depth" ? p.depth >= sk.need.v : p.bosses >= sk.need.v);
   const needText = (sk) =>
     !sk.need
       ? "Unlocked from the start"
-      : sk.need.t === "depth"
+      : sk.need.t === "ach"
+        ? "Earn: " + sk.need.v
+        : sk.need.t === "depth"
         ? "Reach " + sk.need.v + "m"
         : "Defeat " + sk.need.v + " bosses";
   const progText = (sk, p) =>
     !sk.need
       ? ""
-      : sk.need.t === "depth"
+      : sk.need.t === "ach"
+        ? "not yet earned"
+        : sk.need.t === "depth"
         ? Math.min(p.depth, sk.need.v) + " / " + sk.need.v + "m"
         : Math.min(p.bosses, sk.need.v) + " / " + sk.need.v + " bosses";
   const isOwned = (slot, sk) => !sk.need || !!st.owned[slot + "." + sk.id];
@@ -42721,7 +42693,7 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
           pvSel = (pv[tab] || worn) === sk.id;
         const prg =
           sk.need && !own
-            ? `<div class="rq">${needText(sk)} · ${progText(sk, p)}</div><div class="bar"><i style="width:${Math.min(100, (100 * (sk.need.t === "depth" ? p.depth : p.bosses)) / sk.need.v)}%"></i></div>`
+            ? `<div class="rq">${needText(sk)} · ${progText(sk, p)}</div><div class="bar"><i style="width:${(sk.need.t === "ach" ? 0 : Math.min(100, (100 * (sk.need.t === "depth" ? p.depth : p.bosses)) / sk.need.v))}%"></i></div>`
             : `<div class="rq">${own ? (sk.need ? (st.owned[tab + "." + sk.id] ? needText(sk) + " · earned" : "Preview only · " + needText(sk)) : needText(sk)) : ""}</div>`;
         return `<button type="button" class="card ${own ? "" : "lock"} ${pvSel ? "sel" : ""}" data-id="${sk.id}"><div class="sw" style="background:linear-gradient(135deg,${sk.sw},${mix(sk.sw, "#000000", 0.55)})"></div><div class="nm">${sk.name}</div>${prg}<span class="tag ${isW ? "worn" : ""}">${isW ? "WORN" : own ? "OWNED" : "🔒 LOCKED"}</span></button>`;
       })
@@ -42771,8 +42743,24 @@ html.sk23 body #weaponDock{grid-auto-rows:minmax(0,1fr)}
       render();
     }
   });
+  window.dzSkinRewards = (ach) => {
+    const o = [];
+    for (const slot of Object.keys(CAT)) for (const sk of CAT[slot]) if (sk.need && sk.need.t === "ach" && sk.need.v === ach) o.push(sk.name + " " + (slot === "ui" ? "interface" : slot));
+    return o;
+  };
+  window.dzUiOwned = (id) => {
+    const sk = find("ui", id);
+    return !sk || isOwned("ui", sk);
+  };
+  window.dzUiNeed = (id) => needText(find("ui", id));
   function setOpen(v) {
     if (open === v) return;
+    if (v && window.dzStudioLocked && window.dzStudioLocked()) {
+      try {
+        toast("Skins Studio unlocks with the achievement Monolith Extraction (reach 40m).");
+      } catch (e) {}
+      return;
+    }
     open = v;
     ov.classList.toggle("on", v);
     if (v) {
@@ -44200,7 +44188,9 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       pageData = { stats: {}, players: [], leaders: {}, total: 0 },
       sortKey = "deepest",
       grp = "Campaign",
+      view = "top",
       loading = false;
+    const TITLE = { Campaign: "Career", Speed: "Speed runs", "Hard Core": "Hard Core", Endless: "Endless", "Weapon Mastery": "Weapon Mastery", Weekly: "Weekly", Lifetime: "Lifetime" };
     const GROUPS = ["Campaign", "Speed", "Hard Core", "Endless", "Weapon Mastery", "Weekly", "Lifetime"];
     const groupOf = (st, k) => (st[k] && st[k].group) || "Campaign";
     function fmtStat(k, v) {
@@ -44222,7 +44212,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       if (loading) return;
       loading = true;
       try {
-        const r = await fetch(base + "/api/leaderboard?limit=200&stat=" + encodeURIComponent(sortKey), { cache: "no-store" });
+        const r = await fetch(base + "/api/leaderboard?limit=500&stat=" + encodeURIComponent(sortKey), { cache: "no-store" });
         if (!r.ok) throw new Error("Server answered " + r.status + (r.status === 404 ? " (restart the server with the newest version)" : ""));
         pageData = await r.json();
         if (checkEpoch(pageData)) {
@@ -44261,7 +44251,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         if (!order.some((k) => groupOf(stats, k) === g)) return;
         const on = g === grp;
         const t = el("button", {
-          text: g,
+          text: TITLE[g] || g,
           style:
             "min-height:38px;padding:6px 14px;border-radius:12px;cursor:pointer;font:400 13px 'Russo One',sans-serif;letter-spacing:.8px;border:1px solid " +
             (on ? "#6fe3c0" : "#1f6b52") + ";background:" + (on ? "#14503e" : "#0a1c16") + ";color:" + (on ? "#eafff8" : "#8fcdb9"),
@@ -44309,13 +44299,37 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       }
       const me = cleanNick().toLowerCase();
       const mine = !joined() ? -1 : rows.findIndex((p) => (cfg.pub ? p.pub === cfg.pub : String(p.nick).toLowerCase() === me));
+      box.appendChild(el("div", { text: (TITLE[grp] || grp).toUpperCase() + " LEADERBOARD", style: "font:400 11px 'Russo One',sans-serif;color:#6fe3c0;letter-spacing:2px;margin-bottom:2px" }));
       box.appendChild(el("div", { text: (stats[sortKey] || {}).label || "", style: "font:400 20px 'Russo One',sans-serif;color:#ffcf6b;letter-spacing:1px" }));
       box.appendChild(
         el("div", {
-          text: mine >= 0 ? "You are #" + (mine + 1) + " of " + rows.length + " · " + fmtStat(sortKey, rows[mine].best[sortKey]) : rows.length ? "You have no record in this category yet." : "",
+          text:
+            mine >= 0
+              ? "You are #" + (mine + 1) + " of " + rows.length + " · " + fmtStat(sortKey, rows[mine].best[sortKey]) + " · top " + Math.max(1, Math.ceil(((mine + 1) / rows.length) * 100)) + "%" +
+                (mine > 0 ? " · " + (asc ? fmtStat(sortKey, rows[mine].best[sortKey] - rows[mine - 1].best[sortKey]) + " slower than" : fmtStat(sortKey, rows[mine - 1].best[sortKey] - rows[mine].best[sortKey]) + " behind") + " #" + mine : "")
+              : rows.length ? "You have no record in this category yet." : "",
           style: "font-size:13px;color:#9fe8d4;margin:2px 0 10px",
         }),
       );
+      if (rows.length > 3) {
+        const vb = el("div", { style: "display:flex;gap:6px;margin:0 0 10px" });
+        [["top", "Top 100"], ["near", "Near me"]].forEach(([v, t]) => {
+          const on = v === view;
+          const b = el("button", {
+            text: t,
+            style: "min-height:34px;padding:4px 14px;border-radius:10px;cursor:pointer;font:400 12px 'Russo One',sans-serif;letter-spacing:.6px;border:1px solid " + (on ? "#ffe08a" : "#2f8a69") + ";background:" + (on ? "#4a3c0e" : "#0d2a21") + ";color:" + (on ? "#ffe08a" : "#d9fff4"),
+          });
+          b.addEventListener("click", () => {
+            view = v;
+            renderPage();
+          });
+          vb.appendChild(b);
+        });
+        box.appendChild(vb);
+      }
+      if (view === "near" && mine < 0 && rows.length) {
+        box.appendChild(el("div", { text: "You have no record here yet, so there is no near-me view. Switch to Top 100 to see the leaders.", style: "padding:14px;margin-bottom:10px;color:#9fb8af;border:1px dashed #1f6b52;border-radius:12px;font-size:13px" }));
+      }
       if (!rows.length) {
         box.appendChild(el("div", { text: "No records in this category yet. Finish a run and it will appear here.", style: "padding:24px;text-align:center;color:#9fb8af;border:1px solid #1f6b52;border-radius:12px;background:#081712" }));
         return;
@@ -44323,7 +44337,12 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       const top = rows[0].best[sortKey];
       const frac = (v) => (asc ? top / v : v / top);
       const medal = ["🥇", "🥈", "🥉"];
-      rows.slice(0, 100).forEach((p, i) => {
+      const near = view === "near" && mine >= 0;
+      const show = rows.map((p, i) => ({ p, i })).filter((x) => (near ? x.i < 3 || Math.abs(x.i - mine) <= 4 : x.i < 100));
+      let lastI = -1;
+      show.forEach(({ p, i }) => {
+        if (lastI >= 0 && i - lastI > 1) box.appendChild(el("div", { text: "⋯ " + (i - lastI - 1) + " more ⋯", style: "text-align:center;color:#7fa89b;font-size:12px;margin:2px 0 8px" }));
+        lastI = i;
         const isMe = i === mine;
         const row = el("div", {
           style:
@@ -44749,6 +44768,13 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       } catch (e) {}
     };
 
+    window.dzOpenBoard = () => openBoard();
+    window.dzBoardGroup = (g) => {
+      grp = g;
+      const st = pageData.stats || {};
+      const f = Object.keys(st).find((k) => groupOf(st, k) === g && st[k].group !== "hidden");
+      sortKey = f || "deepest";
+    };
     /* ---------- hooks ---------- */
     const basePush = window.pushHistory;
     window.pushHistory = function (r) {
@@ -45747,7 +45773,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   /* pause the sim while a tip or dispatch card is on screen */
   setInterval(()=>{try{
     if(typeof notice!=="undefined"&&notice&&!notice.hidden&&performance.now()>nt)notice.hidden=true;
-    const on=!!($("dzCoach")||$("dzDispatch")||(typeof notice!=="undefined"&&notice&&!notice.hidden))&&!(typeof intro!=="undefined"&&intro)&&!s.dead;
+    const on=!!($("dzCoach")||$("dzDispatch")||(typeof notice!=="undefined"&&notice&&!notice.hidden&&window.dzAchPause!==false))&&!(typeof intro!=="undefined"&&intro)&&!s.dead;
     if(on&&!window.dzHold){held=false;try{keys.clear();}catch(e){}}
     window.dzHold=on;
   }catch(e){}},120);
@@ -45830,7 +45856,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V1.8.0";
+  const VER="V1.9.0";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -45908,7 +45934,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 })();
 </script>
 <script id="dz150">
-/* V1.8.0: achievement rewards, faster descent, centred achievement popups, away-time safety net, screenshot snapshot */
+/* V1.9.0: achievement rewards, faster descent, centred achievement popups, away-time safety net, screenshot snapshot */
 (function(){
   const $=(id)=>document.getElementById(id);
   const css=document.createElement("style");
@@ -46030,7 +46056,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V1.8.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V1.9.0",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46046,7 +46072,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 })();
 </script>
 <script id="dz160">
-/* V1.8.0: Player stats screen (Menu -> Player) */
+/* V1.9.0: Player stats screen (Menu -> Player) */
 (function(){
   const $=(id)=>document.getElementById(id);
   const css=document.createElement("style");
@@ -46137,8 +46163,358 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
   window.dzPlayer=open;
 })();
 </script>
+<script id="dz190">
+/* V1.9.0: menu tidy-up. Collapsible sections in the in-game menu, modes first on the home screen,
+   a "skip all" for long achievement queues. Everything is only moved, never removed, so nothing becomes unreachable. */
+(function () {
+  const css = document.createElement("style");
+  css.textContent = `
+  #v16menu .dzAcc > h3 { cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; min-height: 40px; }
+  #v16menu .dzAcc > h3:after { content: "▾"; font-size: 16px; opacity: .85; margin-left: 8px; }
+  #v16menu .dzAcc.dzShut > h3:after { content: "▸"; }
+  #v16menu .dzAcc.dzShut > :not(h3) { display: none !important; }
+  #dzHome .dzWrap > .dzLabel { grid-column: 1 / -1; font: 800 11px/1 'Chakra Petch', sans-serif; letter-spacing: 3px; color: #7fd9c0; opacity: .85; margin: 6px 2px -2px; text-align: left; }
+  #dzHome #dzBoardOpen { white-space: normal; line-height: 1.15; font-size: 13px; }
+  .dzSkipAll { display: block; margin: 10px auto 0; padding: 8px 16px; border-radius: 10px; border: 1px solid #e0b95a; background: rgba(0,0,0,.35); color: #ffe08a; font: 700 12px 'Chakra Petch', sans-serif; letter-spacing: 1px; cursor: pointer; }
+  #dzWrap > .dzHubBar { grid-column: 1 / -1; order: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .dzHubBar button { min-height: 50px; border-radius: 12px; border: 1px solid #2f8a69; background: #0d2a21; color: #d9fff4; font: 800 13px 'Chakra Petch', sans-serif; letter-spacing: 1px; cursor: pointer; padding: 6px 4px; }
+  .dzHubBar button.on { background: linear-gradient(#f5c65a, #c98d1d); color: #1c1300; border-color: #ffe08a; }
+  .dzHubBar button.dis { opacity: .5; }
+  #dzWrap[data-hub="career"] > [data-hub]:not([data-hub="career"]),
+  #dzWrap[data-hub="modes"] > [data-hub]:not([data-hub="modes"]),
+  #dzWrap[data-hub="more"] > [data-hub]:not([data-hub="more"]) { display: none !important; }
+  .skPick button.dzLockedSkin { opacity: .5; }
+  html.sk23 .skPick { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important; }
+  html.sk23 .skPick > span { grid-column: 1 / -1; }
+  .dzPauseAsk { margin-top: 10px; padding-top: 8px; border-top: 1px solid #d8ad6577; font: 600 12px 'Chakra Petch', sans-serif; color: #cfeee4; }
+  .dzPauseAsk .row { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+  .dzPauseAsk button { padding: 6px 12px; border-radius: 9px; border: 1px solid #5a8a7a; background: rgba(0,0,0,.35); color: #d9fff4; font: 700 12px 'Chakra Petch', sans-serif; cursor: pointer; }
+  .dzPauseAsk button.on { background: #2b6a52; border-color: #7dffdf; }
+  .dzPauseAsk a { display: block; margin-top: 6px; font-size: 11px; text-decoration: underline; color: #9fd8cc; cursor: pointer; }
+`;
+  document.head.appendChild(css);
+  const txt = (e) => (e.textContent || "").trim();
+  const ACC = "dz-acc";
+  let acc = {};
+  try { acc = JSON.parse(localStorage.getItem(ACC)) || {}; } catch (e) {}
+  const DEFAULT_OPEN = { Game: 1, Run: 1 };
+
+  function organizeMenu() {
+    const list = document.querySelector("#v16menu .menuList");
+    if (!list || list.dataset.dz190) return;
+    const secs = [...list.querySelectorAll(":scope > .consoleGroup")];
+    const by = (n) => secs.find((x) => { const h = x.querySelector("h3"); return h && txt(h) === n; });
+    const player = by("Player"), game = by("Game"), controls = by("Controls"), snd = by("Sound & display"), pop = by("Popups & power"), fb = by("Feedback"), run = by("Run");
+    if (!game || !controls || !snd || !pop || !run) return;
+    list.dataset.dz190 = "1";
+    /* Game: player stats, leaderboard */
+    const pb = player && player.querySelector("button");
+    if (pb) game.appendChild(pb);
+    if (player) player.remove();
+    const lb = document.createElement("button");
+    lb.id = "dzMenuBoard";
+    lb.textContent = "🏆 Leaderboard";
+    lb.addEventListener("click", () => {
+      const r = [...game.querySelectorAll("button")].find((b) => /Resume/.test(txt(b)));
+      if (r) r.click();
+      setTimeout(() => window.dzOpenBoard && window.dzOpenBoard(), 150);
+    });
+    game.appendChild(lb);
+    /* one skin picker, under Sound & display */
+    const picks = controls.querySelectorAll(".skPick");
+    picks.forEach((p) => p.remove());
+    /* Help & feedback: about, tips, dispatch log, screenshot */
+    const help = document.createElement("section");
+    help.className = "consoleGroup";
+    const hh = document.createElement("h3");
+    hh.textContent = "Help & feedback";
+    help.appendChild(hh);
+    const about = [...controls.querySelectorAll("button")].find((b) => /About the game/.test(txt(b)));
+    if (about) help.appendChild(about);
+    ["dzTipsBtn", "dzLogBtn"].forEach((id) => { const b = document.getElementById(id); if (b) help.appendChild(b); });
+    if (fb) { fb.querySelectorAll("button").forEach((b) => help.appendChild(b)); fb.remove(); }
+    /* order and accordion */
+    [game, run, controls, snd, pop, help].forEach((sec) => {
+      list.appendChild(sec);
+      const h = sec.querySelector("h3");
+      const name = txt(h);
+      sec.classList.add("dzAcc");
+      const open = name in acc ? acc[name] : !!DEFAULT_OPEN[name];
+      sec.classList.toggle("dzShut", !open);
+      if (!h.dataset.dz) {
+        h.dataset.dz = "1";
+        h.setAttribute("role", "button");
+        h.addEventListener("click", () => {
+          const shut = sec.classList.toggle("dzShut");
+          acc[name] = !shut;
+          try { localStorage.setItem(ACC, JSON.stringify(acc)); } catch (e) {}
+        });
+      }
+    });
+  }
+
+  let hub = "career";
+  const MODE_NAMES = ["HARD CORE", "ENDLESS", "WEAPON MASTERY", "LABORATORY"];
+  function organizeHome() {
+    const w = document.getElementById("dzWrap");
+    if (!w) return;
+    w.querySelectorAll(".dzLabel").forEach((l) => l.remove());
+    const kids = () => [...w.children].filter((c) => !c.classList.contains("dzHubBar"));
+    /* the About button is only added once at load, so it vanished after returning to the main menu: restore it */
+    if (!kids().some((c) => c.classList.contains("dzSettings") && /^About/i.test(txt(c)))) {
+      const src = [...document.querySelectorAll("#v16menu button")].find((b) => /^About the game/.test(txt(b)));
+      if (src) {
+        const hb = document.createElement("button");
+        hb.className = "dzSettings";
+        hb.textContent = "About the game";
+        hb.addEventListener("click", () => src.click());
+        w.appendChild(hb);
+      }
+    }
+    /* career stats shortcut */
+    if (!w.querySelector(".dzCareerStats")) {
+      const cs = document.createElement("button");
+      cs.className = "dzSettings dzCareerStats";
+      cs.textContent = "📊 Career stats";
+      cs.addEventListener("click", () => window.dzPlayer && window.dzPlayer());
+      w.appendChild(cs);
+    }
+    /* hub bar */
+    let bar = w.querySelector(".dzHubBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.className = "dzHubBar";
+      [["career", "Career"], ["modes", "Game Modes"], ["more", "More"]].forEach(([k, t]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.dataset.k = k;
+        b.textContent = t;
+        b.addEventListener("click", () => {
+          if (k === "modes" && modesLocked()) {
+            try { toast(modesHint()); } catch (e) {}
+            return;
+          }
+          hub = k;
+          applyHub();
+        });
+        bar.appendChild(b);
+      });
+      w.appendChild(bar);
+    }
+    const has = (c, t) => { const b = c.querySelector("b"); return (b ? txt(b) : txt(c)).toUpperCase().includes(t); };
+    const set = (c, hb, o, span) => {
+      c.dataset.hub = hb;
+      c.style.order = o;
+      c.style.gridColumn = span === 1 ? "span 1" : "1 / -1";
+    };
+    kids().forEach((c) => {
+      if (c.classList.contains("dzHero")) { c.style.order = 0; c.style.gridColumn = "1 / -1"; }
+      else if (c.classList.contains("dzBtn") && has(c, "CONTINUE")) set(c, "career", 2, 0);
+      else if (c.classList.contains("dzBtn") && has(c, "NEW CAREER")) set(c, "career", 3, 0);
+      else if (c.classList.contains("dzCareerStats")) set(c, "career", 4, 1);
+      else if (c.id === "dzBoardOpen") {
+        set(c, "career", 5, 1);
+        if (!c.dataset.dzg) { c.dataset.dzg = "1"; c.addEventListener("click", () => window.dzBoardGroup && window.dzBoardGroup("Campaign"), true); }
+      }
+      else if (c.classList.contains("dzSec")) set(c, "career", 6, 0);
+      else if (c.classList.contains("dzStats")) set(c, "career", 7, 0);
+      else if (c.classList.contains("dzBtn") && has(c, "HARD CORE")) set(c, "modes", 2, 0);
+      else if (c.classList.contains("dzBtn") && has(c, "ENDLESS")) set(c, "modes", 3, 0);
+      else if (c.classList.contains("dzBtn") && has(c, "WEAPON MASTERY")) set(c, "modes", 4, 0);
+      else if (c.classList.contains("dzBtn") && has(c, "LABORATORY")) set(c, "modes", 5, 0);
+      else if (c.classList.contains("dzSettings") && has(c, "MENU")) set(c, "more", 2, 1);
+      else if (c.classList.contains("dzSettings") && has(c, "ABOUT")) set(c, "more", 3, 1);
+      else if (c.classList.contains("dzShotHome")) set(c, "more", 4, 1);
+      else if (c.classList.contains("skPick")) set(c, "more", 5, 0);
+      else if (c.classList.contains("dzFoot")) set(c, "more", 6, 0);
+    });
+    if (hub === "modes" && modesLocked()) hub = "career";
+    applyHub();
+  }
+  function modeBtns() {
+    const w = document.getElementById("dzWrap");
+    return w ? [...w.querySelectorAll(":scope > .dzBtn")].filter((c) => { const b = c.querySelector("b"); return b && MODE_NAMES.some((n) => txt(b).toUpperCase().includes(n)); }) : [];
+  }
+  const modesLocked = () => { const m = modeBtns(); return !m.length || m.every((b) => b.disabled); };
+  function modesHint() {
+    const hc = modeBtns().find((b) => /HARD CORE/i.test(txt(b.querySelector("b"))));
+    const sub = hc && hc.querySelector("span") ? txt(hc.querySelector("span")) : "Reach 70m in a career";
+    return "Game Modes are locked. Hard Core: " + sub.replace(/ to unlock\.?$/i, "") + " to unlock.";
+  }
+  function applyHub() {
+    const w = document.getElementById("dzWrap");
+    if (!w) return;
+    if (w.dataset.hub !== hub) w.dataset.hub = hub;
+    const locked = modesLocked();
+    w.querySelectorAll(".dzHubBar button").forEach((b) => {
+      b.classList.toggle("on", b.dataset.k === hub);
+      const dis = b.dataset.k === "modes" && locked;
+      b.classList.toggle("dis", dis);
+      const t = (dis ? "🔒 " : "") + (b.dataset.k === "career" ? "Career" : b.dataset.k === "modes" ? "Game Modes" : "More");
+      if (b.textContent !== t) b.textContent = t;
+    });
+  }
+
+  function skipAll() {
+    const n = document.getElementById("v4notice");
+    if (!n || n.hidden) return;
+    let q = 0;
+    try { q = nq.length; } catch (e) {}
+    let b = n.querySelector(".dzSkipAll");
+    if (q >= 3 && !b) {
+      b = document.createElement("button");
+      b.className = "dzSkipAll";
+      b.textContent = "Skip all " + q + " waiting";
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        try { nq.length = 0; nt = 0; } catch (e) {}
+        n.hidden = true;
+      });
+      n.appendChild(b);
+    } else if (b && q < 3) b.remove();
+  }
+
+  /* ---- achievements as the key to cosmetics ---- */
+  window.dzEarned = (n) => {
+    try { return !!((s.trophyEarned && s.trophyEarned[n]) || (typeof globalTrophies237 !== "undefined" && globalTrophies237 && globalTrophies237[n])); } catch (e) { return false; }
+  };
+  window.dzStudioLocked = () => {
+    try {
+      if (localStorage.getItem("dz-studio-ok") === "1") return false;
+      if (window.dzEarned("Monolith Extraction")) { localStorage.setItem("dz-studio-ok", "1"); return false; }
+    } catch (e) {}
+    return true;
+  };
+  const skinsFor = (n) => {
+    const o = window.dzSkinRewards ? window.dzSkinRewards(n) : [];
+    if (n === "Monolith Extraction") o.unshift("the Skins Studio");
+    return o;
+  };
+  const oldAch = window.dzAch;
+  window.dzAch = function (t, k) {
+    const r = oldAch ? oldAch(t, k) : null;
+    if (r && r.skip) return r;
+    const sk = skinsFor(t);
+    if (!sk.length) return r;
+    const extra = "Skin: " + sk.join(", ");
+    return Object.assign({}, r || {}, { text: r && r.text ? r.text + " · " + extra : extra });
+  };
+  const oldLine = window.dzRewardLine;
+  window.dzRewardLine = function (n) {
+    const o = oldLine ? oldLine(n) : "";
+    const sk = skinsFor(n);
+    if (!sk.length) return o;
+    const extra = "Skin: " + sk.join(", ");
+    return o ? o.replace("</small>", " · " + extra + "</small>") : '<small class="rwl">UNLOCKS: ' + extra + "</small>";
+  };
+
+  /* ---- extra interface palettes ---- */
+  (function () {
+    const P = { crimson: [350, 55], gold: [42, 60], violet: [270, 45], mono: [0, 0], ocean: [210, 55] };
+    const hs = (h, sa, l) => "hsl(" + h + " " + sa + "% " + l + "%)";
+    let out = "";
+    for (const k in P) {
+      const [h, sa] = P[k];
+      out += 'html.sk23[data-skin="' + k + '"]{--bg:' + hs(h, sa, 3) + ";--g1:" + hs(h, sa * 0.7, 15) + ";--g2:" + hs(h, sa * 0.75, 6) + ";--h1:" + hs(h, sa * 0.65, 19) + ";--p1:" + hs(h, sa * 0.8, 14) + ";--p2:" + hs(h, sa * 0.8, 9) + ";--p0:" + hs(h, sa * 0.8, 5) + ";--line:" + hs(h, sa * 0.5, 28) + ";--mu:" + hs(h, sa * 0.5, 66) + ";--tx2:" + hs(h, sa * 0.6, 79) + ";--dim:" + hs(h, sa * 0.4, 46) + ";--acc:" + hs(h, Math.min(100, sa + 25), 60) + ";--frm:" + hs(h, Math.min(100, sa + 10), 62) + "}\n";
+    }
+    const st = document.createElement("style");
+    st.id = "dzPalettes190";
+    st.textContent = out;
+    document.head.appendChild(st);
+  })();
+
+  function lockPickers() {
+    document.querySelectorAll(".skPick button[data-skin]").forEach((b) => {
+      const id = b.dataset.skin;
+      const own = !window.dzUiOwned || window.dzUiOwned(id);
+      b.classList.toggle("dzLockedSkin", !own);
+      const nm = b.querySelector("b");
+      if (nm) {
+        const base = nm.dataset.n || (nm.dataset.n = nm.textContent.replace("🔒 ", ""));
+        const t = (own ? "" : "🔒 ") + base;
+        if (nm.textContent !== t) nm.textContent = t;
+      }
+    });
+    const lk = window.dzStudioLocked ? window.dzStudioLocked() : false;
+    document.querySelectorAll(".skOpen").forEach((b) => {
+      const t = (lk ? "🔒 " : "") + "Studio ›";
+      if (b.textContent !== t) b.textContent = t;
+    });
+    if (performance.now() > 5000) {
+      const cur = document.documentElement.dataset.skin;
+      try {
+        if (s && s.trophyEarned && window.dzUiOwned && cur && !window.dzUiOwned(cur) && window.setStudioPalette) window.setStudioPalette("toxic");
+      } catch (e) {}
+    }
+  }
+
+  /* ---- pause on achievements: the player decides ---- */
+  const PK = "dz-achpause";
+  const pset = { pause: true, ask: true };
+  try { Object.assign(pset, JSON.parse(localStorage.getItem(PK)) || {}); } catch (e) {}
+  const savePset = () => { try { localStorage.setItem(PK, JSON.stringify(pset)); } catch (e) {} };
+  Object.defineProperty(window, "dzAchPause", { get: () => pset.pause !== false, configurable: true });
+  function askPause() {
+    const n = document.getElementById("v4notice");
+    if (!n || n.hidden) return;
+    let box = n.querySelector(".dzPauseAsk");
+    const sm = n.querySelector("small");
+    const isAch = sm && /ACHIEVEMENT/.test(sm.textContent);
+    if (!isAch || !pset.ask) { if (box) box.remove(); return; }
+    if (box) return;
+    box = document.createElement("div");
+    box.className = "dzPauseAsk";
+    box.addEventListener("click", (e) => e.stopPropagation());
+    const q = document.createElement("div");
+    q.textContent = "Pause the game while achievements show?";
+    const row = document.createElement("div");
+    row.className = "row";
+    const mk = (t, v) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = t;
+      b.classList.toggle("on", (pset.pause !== false) === v);
+      b.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pset.pause = v;
+        savePset();
+        row.querySelectorAll("button").forEach((x, i) => x.classList.toggle("on", (i === 0) === v));
+      });
+      return b;
+    };
+    row.append(mk("Pause", true), mk("Keep playing", false));
+    const stop = document.createElement("a");
+    stop.textContent = "Stop asking (change later in the menu)";
+    stop.addEventListener("click", (e) => { e.stopPropagation(); pset.ask = false; savePset(); box.remove(); });
+    box.append(q, row, stop);
+    const tap = n.querySelector(".tapx");
+    tap ? n.insertBefore(box, tap) : n.appendChild(box);
+  }
+  function pauseMenuButtons() {
+    const g = [...document.querySelectorAll("#v16menu .consoleGroup")].find((x) => { const h = x.querySelector("h3"); return h && txt(h) === "Popups & power"; });
+    if (!g) return;
+    const mk = (key, fn) => {
+      let b = g.querySelector('[data-pk="' + key + '"]');
+      if (!b) {
+        b = document.createElement("button");
+        b.dataset.pk = key;
+        b.addEventListener("click", () => { fn(); savePset(); });
+        g.appendChild(b);
+      }
+      return b;
+    };
+    mk("pause", () => { pset.pause = !(pset.pause !== false); }).textContent = "Achievements pause the game: " + (pset.pause !== false ? "ON" : "OFF");
+    mk("ask", () => { pset.ask = !pset.ask; }).textContent = "Ask after each achievement: " + (pset.ask ? "ON" : "OFF");
+  }
+
+  setInterval(() => {
+    try { organizeMenu(); organizeHome(); skipAll(); lockPickers(); askPause(); pauseMenuButtons(); } catch (e) {}
+  }, 400);
+})();
+</script>
+
 <script id="dz180">
-/* V1.8.0: one popup at a time. Achievements, dispatches, tutorial cards and banners wait their turn. */
+/* V1.9.0: one popup at a time. Achievements, dispatches, tutorial cards and banners wait their turn. */
 (function(){
   const SEL={ach:"#v4notice:not([hidden])",coach:"#dzCoach",dispatch:"#dzDispatch",banner:"#dzBanner",goal:"#dzGoal"};
   let clearAt=0,was=false;

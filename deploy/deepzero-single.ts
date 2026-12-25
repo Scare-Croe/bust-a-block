@@ -40,7 +40,31 @@ interface Res {
 
 const MAX_PLAYERS = 5000;
 const MAX_BODY = 4096;
-const weekOf = (t: number) => Math.floor((t - 4 * 86400000) / 604800000);
+/* the board's week runs Saturday 00:00 to Saturday 00:00, Pacific time (1970-01-03 was a Saturday) */
+const pacific = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric' });
+function weekOf(t: number): number {
+  const p: Record<string, number> = {};
+  for (const x of pacific.formatToParts(new Date(t))) p[x.type] = Number(x.value);
+  return Math.floor((Date.UTC(p.year, p.month - 1, p.day) / 86400000 - 2) / 7);
+}
+function weekEnds(id: number): number {
+  let t = ((id + 1) * 7 + 2) * 86400000 + 8 * 3600000;
+  while (weekOf(t - 1) > id) t -= 3600000; /* daylight saving */
+  return t;
+}
+/* scores saved before weekly resets existed count as the week they were introduced */
+const FIRST_WEEK = weekOf(Date.UTC(2026, 11, 24, 20));
+
+/* one player's scores for a given week, or null. best = { sid, ...scores, prev: { sid, ...scores } } */
+function scoresFor(best: any, week: number): Record<string, number> | null {
+  if (!best) return null;
+  const from = (b: any) => (b && (b.sid ?? FIRST_WEEK) === week ? b : null);
+  const b = from(best) || from(best.prev);
+  if (!b) return null;
+  const out: Record<string, number> = {};
+  for (const k of Object.keys(STATS)) if (typeof b[k] === 'number') out[k] = b[k];
+  return Object.keys(out).length ? out : null;
+}
 const RATE_PER_MIN = 30;
 const NICK_RE = /^[A-Za-z0-9 _.\-]{3,16}$/;
 const PID_RE = /^[a-f0-9]{16,64}$/;
@@ -137,8 +161,15 @@ async function handle(req: Req, store: Store, now = Date.now()): Promise<Res> {
     const limit = Math.max(1, Math.min(500, parseInt(req.query.get('limit') || '', 10) || 100));
     const sortKey = STATS[req.query.get('stat') || ''] ? (req.query.get('stat') as string) : 'deepest';
     const week = weekOf(now);
-    const all = (await store.listPublic()).filter((p) => p.best && Object.keys(p.best).length && (sortKey !== 'wkDepth' || p.best.wkId === week));
+    const rows = await store.listPublic();
+    const inWeek = (w: number) => rows.map((p) => ({ ...p, best: scoresFor(p.best, w)! })).filter((p) => p.best);
+    const all = inWeek(week);
     const asc = !!STATS[sortKey].asc;
+    const last = inWeek(week - 1)
+      .filter((p) => p.best[sortKey] > 0)
+      .sort((a, b) => (asc ? a.best[sortKey] - b.best[sortKey] : b.best[sortKey] - a.best[sortKey]) || (a.nick || '').localeCompare(b.nick || ''))
+      .slice(0, 3)
+      .map((p) => ({ nick: p.nick, value: p.best[sortKey] }));
     all.sort((a, b) => (asc ? (a.best[sortKey] || 1e18) - (b.best[sortKey] || 1e18) : (b.best[sortKey] || 0) - (a.best[sortKey] || 0)) || (a.nick || '').localeCompare(b.nick || ''));
     const leaders: Record<string, { nick: string; value: number }> = {};
     for (const k of Object.keys(STATS)) {
@@ -147,7 +178,7 @@ async function handle(req: Req, store: Store, now = Date.now()): Promise<Res> {
       if (top) leaders[k] = { nick: top.nick, value: top.best[k] };
     }
     const players = all.slice(0, limit).map((p) => ({ pub: p.pub, nick: p.nick, best: p.best, weapon: p.weapon || '', at: p.at || 0 }));
-    return ok({ week, stats: STATS, sort: sortKey, total: all.length, leaders, players });
+    return ok({ week, season: week, resetAt: weekEnds(week), last, lastStat: sortKey, stats: STATS, sort: sortKey, total: all.length, leaders, players });
   }
 
   if (req.method !== 'POST' || !['/api/nick', '/api/leave', '/api/submit'].includes(route)) return ok({ error: 'not found' }, 404);
@@ -179,9 +210,21 @@ async function handle(req: Req, store: Store, now = Date.now()): Promise<Res> {
   /* /api/submit: only records higher than the stored ones change */
   const incoming = readBest(body.best);
   if (!Object.keys(incoming).length) return ok({ error: 'no valid records' }, 400);
+  const week = weekOf(now);
+  /* numbers without this week's id are from another week (or an old copy of the game): not counted */
+  if (body.season !== week) return ok({ ok: true, improved: [], stale: true, season: week });
   const c = await claim(store, id, now);
   if (c.err) return ok({ error: c.err }, 409);
   const p = c.row!;
+  const stored: any = p.best || {};
+  if ((stored.sid ?? FIRST_WEEK) !== week) {
+    /* a new week: set last week's scores aside for the top 3 and start clean */
+    const old: any = { ...stored, sid: stored.sid ?? FIRST_WEEK };
+    delete old.prev;
+    p.best = { sid: week } as any;
+    if (Object.keys(old).length > 1) (p.best as any).prev = old;
+    p.weapon = '';
+  } else if (stored.sid === undefined) stored.sid = week;
   const improved: string[] = [];
     /* weekly challenge: only this week's id counts; a new week wipes last week's score */
   if (incoming.wkId !== undefined || incoming.wkDepth !== undefined) {

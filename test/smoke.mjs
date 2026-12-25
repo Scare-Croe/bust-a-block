@@ -61,7 +61,11 @@ try {
     if (d.id && wait.has(d.id)) { wait.get(d.id)(d); wait.delete(d.id); }
     if (d.method === 'Runtime.exceptionThrown') errors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
   };
-  const send = (method, params = {}) => new Promise((r) => { wait.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
+  const send = (method, params = {}) => new Promise((r, j) => {
+    const n = ++id, late = setTimeout(() => j(Error('the browser did not answer ' + method)), 90000);
+    wait.set(n, (d) => { clearTimeout(late); r(d); });
+    ws.send(JSON.stringify({ id: n, method, params }));
+  });
   const run = async (code) => {
     const d = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true });
     if (d.result.exceptionDetails) throw Error(d.result.exceptionDetails.exception?.description || d.result.exceptionDetails.text);
@@ -80,6 +84,20 @@ try {
 
   const shown = `(e)=>{if(!e)return false;const r=e.getClientRects();if(!r.length)return false;const c=getComputedStyle(e);return c.display!=='none'&&c.visibility!=='hidden'}`;
   check('page loaded with the main menu', await run(`!!document.querySelector('#dzWrap .dzHubBar')`));
+  /* a real finger tap: a button must act once even when its question stays on screen a while.
+     Done first, while the page still draws its own frames */
+  await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  await run(`window.__asks=0;window.__confirm=window.confirm;window.__prompt=window.prompt;const slow=(answer)=>()=>{__asks++;const end=performance.now()+1200;while(performance.now()<end);return answer};window.confirm=slow(false);window.prompt=slow(null);1`);
+  const spot = await run(`(()=>{const b=[...document.querySelectorAll('#dzWrap button')].find(x=>x.getClientRects().length&&/NEW CAREER/.test(x.textContent));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2}})()`);
+  if (spot) {
+    send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [spot] });
+    await sleep(100);
+    send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await sleep(3500);
+  }
+  check('one tap asks once, however long the question stays up', !!spot && (await run('__asks')) === 1, await run('__asks'));
+  await run(`window.confirm=__confirm;window.prompt=__prompt;1`);
+  await send('Emulation.setTouchEmulationEnabled', { enabled: false });
   const click = (re, scope) => run(`(()=>{const v=${shown};const b=[...document.querySelectorAll('${scope || 'button'}')].find(x=>v(x)&&${re}.test(x.textContent.trim()));if(!b)return false;b.click();return true})()`);
   await run(`window.confirm=()=>true;window.prompt=()=>'Smoke';HTMLAnchorElement.prototype.click=function(){};1`);
 
@@ -96,7 +114,9 @@ try {
   check('a new career starts at the beginning of the story', !opening.seen.includes('firstdeath') && !opening.done.length && /Welcome aboard/.test(opening.text), opening);
   await run(`document.querySelector('#dzDispatch')?.click();1`);
   await sleep(1600);
-  check('the first card says how to fire', /Press and hold/.test(await run(`(document.querySelector('#dzCoach .dzX')||{}).textContent||''`)));
+  let card = '';
+  for (let i = 0; i < 20 && !/Press and hold/.test(card); i++) { await sleep(300); card = await run(`(document.querySelector('#dzCoach .dzX')||{}).textContent||(document.querySelector('#dzDispatch span')?'dispatch: '+document.querySelector('#dzDispatch span').textContent:'')`); }
+  check('the first card says how to fire', /Press and hold/.test(card), card);
 
   /* play: hold fire on the top row, buy nothing, for some seconds of game time */
   /* the page's own animation frames must run on the simulated clock too: mixing the two freezes the game */
@@ -130,6 +150,11 @@ try {
   /* the menu adds some buttons a moment after it opens */
   for (let i = 0; i < 40 && !(await run(`!!document.querySelector('#dzLogBtn')`)); i++) await sleep(200);
   const menu = await run(`[...document.querySelectorAll('#v16menu button,#v16menu h3')].map(e=>e.textContent.trim())`);
+  const folded = await run(`(()=>{const v=${shown};const a=[...document.querySelectorAll('#v16menu .dzAcc')];return{sections:a.length,open:a.filter(x=>!x.classList.contains('dzShut')).length,resume:v([...document.querySelectorAll('#v16menu button')].find(b=>/Resume/.test(b.textContent)))}})()`);
+  check('the menu opens with every section folded and Resume in reach', folded.sections > 4 && folded.open === 0 && folded.resume, folded);
+  check('the menu has no second copy of Records or Leaderboard', !menu.some((m) => /Records|Advancements|Leaderboard/i.test(m)), menu);
+  const music = await run(`({rail:document.querySelectorAll('#runControls #repeatSong182,#runControls #skipSong182').length,menu:!!document.querySelector('#v16menu #repeatSong182')})`);
+  check('the music buttons are in the menu, not beside the run controls', music.rail === 0 && music.menu, music);
   const source = fs.readFileSync(game, 'utf8');
   const named = [...source.matchAll(/(?:MENU|Menu) → ([A-Za-z][A-Za-z &]*?)(?: → ([A-Za-z][A-Za-z &]*?))?(?=[."',;:]| switches| and | to )/g)];
   const has = (w) => menu.some((m) => m.toLowerCase().includes(w.toLowerCase()));
@@ -200,6 +225,26 @@ try {
   const quiet = await run(`(async()=>{const r=document.getElementById('offlineReport'),keep=[s.dead,s.broken];const show=async(why,broken)=>{r.hidden=true;s.dead=false;s.broken=broken;delete s.offlinePending;s.focusAway={at:Date.now()-60000,depth:s.depth,dead:false,why};resumeOffline();await new Promise(x=>setTimeout(x,100));const v=!r.hidden;r.hidden=true;return v};const out={intro:await show('the intro was still playing',50),nothing:await show('AUTO was OFF',0),real:await show('AUTO was OFF',50)};[s.dead,s.broken]=keep;return out})()`);
   check('the time-away popup only shows when an expedition was underway', !quiet.intro && !quiet.nothing && quiet.real, quiet);
   await run(`document.querySelectorAll('#dzCoach,#dzDispatch').forEach(e=>e.remove());1`);
+
+  /* a second tap on Menu closes it */
+  await run(`window.dzHold=false;document.querySelectorAll('#dzCoach,#dzDispatch,#dzBanner,#dzGoal').forEach(e=>e.remove());document.querySelector('#v16menu').hidden=true;document.querySelector('#menuBtn').click();1`);
+  const open1 = await run(`!document.querySelector('#v16menu').hidden`);
+  await run(`document.querySelector('#menuBtn').click();1`);
+  check('a second tap on Menu closes it', open1 && (await run(`document.querySelector('#v16menu').hidden`)));
+
+  await run(`DZ.hide();s.dead=true;try{openWorkshop()}catch(e){};1`);
+  await sleep(1200);
+  const shop = await run(`(()=>{const v=${shown};return{shop:document.documentElement.classList.contains('pageShop'),credits:v(document.querySelector('#money')),dps:v(document.querySelector('#dps')),depth:v(document.querySelector('#depth'))}})()`);
+  check('the upgrades screen shows credits, not live DPS or depth', shop.shop && shop.credits && !shop.dps && !shop.depth, shop);
+
+  /* the game opens muted, even for someone who had music on last time */
+  const mute = async () => { await send('Page.reload'); await sleep(4000); return run(`!!s.music176`); };
+  await run(`localStorage.setItem('bab-global-audio-v1',JSON.stringify({music:true}));sessionStorage.removeItem('dz-music-on');1`);
+  const fresh = await mute();
+  await run(`document.querySelector('#homeMusic').click();1`);
+  const kept = await mute();
+  check('music starts muted, and stays on once switched on until the game is closed', !fresh && kept, { fresh, kept });
+  await run(`sessionStorage.removeItem('dz-music-on');1`);
 
   const sw = await run(`(async()=>{const l=document.querySelector('link[rel=manifest]');if(!l)return 'website copy only';const r=await Promise.race([navigator.serviceWorker.ready,new Promise(x=>setTimeout(x,8000))]);if(!r)return 'no worker';const c=await caches.open('bab-page-v1');return (await c.keys()).length})()`);
   if (sw === 'website copy only') console.log('  skip  offline support (this copy was not built for the website)');

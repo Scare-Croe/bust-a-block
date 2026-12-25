@@ -2893,7 +2893,7 @@ const DZ = (() => {
         t["Weapon Mastery unlocked"] = true;
       }
       if (v.hardState && v.guardianDefeated && !v.hardGuardianAtStart) t["Against All Odds"] = true;
-      if (v.mode === "solo" && b >= 500) t["Master of One"] = true;
+      if (v.mode === "solo" && b >= 100) t["Master of One"] = true;
       if (v.mode === "solo") {
         p.mastery ??= {};
         p.mastery[v.chosen] = Math.max(p.mastery[v.chosen] || 0, Math.floor(b));
@@ -3426,7 +3426,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "⚙ Settings & saves");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V2.0.5");
+    const ver = mk("div", null, "Version V2.0.6");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -8198,7 +8198,7 @@ function refreshCase() {
     ["Laboratory unlocked", "Defeat the Guardian"],
     ["Against All Odds", "Defeat the Guardian in Hard Core"],
     ["Death Defied", "Escape a planet in Hard Core"],
-    ["Master of One", "Reach 500m in Weapon Mastery"],
+    ["Master of One", "Reach 100m in Weapon Mastery"],
     ["World Conqueror", "Conquer five consecutive worlds"],
     ["Interstellar Veteran", "Conquer ten consecutive worlds"],
   ].map(([n, q]) => [n, q, false, "Game modes & legacy", "◆"]);
@@ -46107,7 +46107,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V2.0.5";
+  const VER="V2.0.6";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46307,7 +46307,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V2.0.5",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V2.0.6",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46771,7 +46771,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 /* V1.9.1: save backup, banner popups, fixed control slots, sound default, crash reports */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VER = "V2.0.5";
+  const VER = "V2.0.6";
 
   const css = document.createElement("style");
   css.textContent =

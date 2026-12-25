@@ -2894,6 +2894,10 @@ const DZ = (() => {
       }
       if (v.hardState && v.guardianDefeated && !v.hardGuardianAtStart) t["Against All Odds"] = true;
       if (v.mode === "solo" && b >= 500) t["Master of One"] = true;
+      if (v.mode === "solo") {
+        p.mastery ??= {};
+        p.mastery[v.chosen] = Math.max(p.mastery[v.chosen] || 0, Math.floor(b));
+      }
       if (v.worldsConquered >= 5) t["World Conqueror"] = true;
       if (v.worldsConquered >= 10) t["Interstellar Veteran"] = true;
       for (let h of v.hardHistory || []) {
@@ -3174,6 +3178,57 @@ const DZ = (() => {
       alert("Reset could not finish. Close and reopen the game.");
     }
   }
+  function picker() {
+    const M = window.dzMastery;
+    if (!M) return;
+    document.getElementById("dzPicker")?.remove();
+    const box = mk("div");
+    box.id = "dzPicker";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "Choose a mastery weapon");
+    const page = mk("div", "pk");
+    const head = mk("div", "pkHead");
+    head.append(mk("h2", null, "WEAPON MASTERY"));
+    const back = mk("button", "pkBack", "← Back");
+    back.onclick = () => box.remove();
+    head.append(back);
+    page.append(head, mk("p", null, "One weapon, fresh start. Go deep to earn medals. Each medal is a perk for that weapon in Endless, and only in Endless."));
+    const grid = mk("div", "pkGrid");
+    for (const w of M.weapons) {
+      const best = M.best(w),
+        rank = M.rank(w),
+        card = mk("div", "pkCard");
+      card.dataset.w = w;
+      const def = dockDefs.find((d) => d[0] === (w === 0 ? -1 : w));
+      const top = mk("div", "pkTop");
+      top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (def ? def[2] : "") + '"/></svg>';
+      top.append(mk("b", null, wn[w]), mk("span", "pkMedal", ["", "🥉", "🥈", "🥇"][rank]));
+      card.append(top);
+      card.append(mk("small", "pkBest", best ? "Best " + best.toLocaleString() + "m" : "Not tried yet"));
+      M.depths.forEach((d, i) =>
+        card.append(mk("small", rank > i ? "pkPerk got" : "pkPerk", ["🥉", "🥈", "🥇"][i] + " " + d + "m · " + M.perk(w, i + 1))),
+      );
+      const run = runs.filter((r) => r.master === w && !r.creative).sort((a, b) => b.n - a.n)[0],
+        row = mk("div", "pkBtns");
+      if (run) {
+        const go_ = mk("button", "pkGo", "Continue");
+        go_.onclick = () => {
+          box.remove();
+          run === cur ? hide() : go(run);
+        };
+        row.append(go_);
+      }
+      const nw = mk("button", run ? "pkNew" : "pkGo", run ? "Start new" : "Start");
+      nw.onclick = () => create(false, false, w);
+      row.append(nw);
+      card.append(row);
+      grid.append(card);
+    }
+    page.append(grid);
+    box.append(page);
+    document.body.append(box);
+  }
+  D.masteryPicker = picker;
   function build() {
     el = mk("div");
     el.id = "dzHome";
@@ -3232,12 +3287,8 @@ const DZ = (() => {
       else if (a === "hard") hardCopy();
       else if (a === "endless") create(true);
       else if (a === "creative") create(false, true);
-      else if (a === "master") {
-        let v = prompt(
-          "Choose weapon: 0 Laser, 2 Missiles, 3 Lightning, 7 Bounce, 8 Railgun, 9 Freeze, 10 Gravity, 11 Plasma, 13 Grenade",
-        );
-        if (v !== null && [0, 2, 3, 7, 8, 9, 10, 11, 13].includes(+v)) create(false, false, +v);
-      } else if (a === "play" && r) r === cur ? hide() : go(r);
+      else if (a === "master") picker();
+      else if (a === "play" && r) r === cur ? hide() : go(r);
       else if (a === "del" && r) del(r);
     });
   }
@@ -3375,7 +3426,7 @@ const DZ = (() => {
     );
     const settings = mk("button", "dzSettings", "⚙ Settings & saves");
     settings.dataset.a = "settings";
-    const ver = mk("div", null, "Version V2.0.4");
+    const ver = mk("div", null, "Version V2.0.5");
     ver.id = "dzVersion";
     ver.style.cssText =
       "position:absolute;right:8px;top:8px;font:700 10px system-ui,sans-serif;letter-spacing:.08em;color:#ffd35d;opacity:.9;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px";
@@ -3719,11 +3770,12 @@ const wn = [
 const unlock = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 5, 15];
 const unlocked = (i) =>
   s.creative ||
+  (window.dzPerk&&dzPerk(i,1)) ||
   (s.mode === "solo"
     ? s.chosen === i
     : s.bosses >= (i === 12 ? 1 : i === 13 ? 3 : i + 1) &&
       (![7, 8, 9, 10, 11, 13].includes(i) || !s.weaponFinds || !!s.weaponFinds[i]));
-function multiOffsets(l=s.weapons[0]){let n=l===0&&s.dial177?.["w:0"]>0?0:1+Math.min(4,Math.floor(l/3));return Array.from({length:2*n+1},(_,i)=>i-n)}
+function multiOffsets(l=s.weapons[0]){let n=l===0&&s.dial177?.["w:0"]>0?0:1+Math.min(4,Math.floor(l/3));if(n&&(window.dzPerk&&dzPerk(0,3)))n++;return Array.from({length:2*n+1},(_,i)=>i-n)}
 const multiOn = () => unlocked(0) && s.multi !== false;
 function clampAim(x) {
   let n = multiOn() ? Math.floor(multiOffsets().length / 2) : 0;
@@ -3797,7 +3849,9 @@ function headReady(w, o) {
   return true;
 }
 function forgeDamage(w, o) {
-  return (1 + 0.15 * fm(2, w, o)) * (1 + 0.1 * fm(6, w, o));
+  /* Multi-shot's silver medal is for its side beams */
+  const mw = w === -1 && o ? 0 : w;
+  return (1 + 0.15 * fm(2, w, o)) * (1 + 0.1 * fm(6, w, o)) * ((window.dzPerk&&dzPerk(mw,2)) ? 1.25 : 1);
 }
 function forgeLabel(w, o) {
   return w === -97
@@ -4372,7 +4426,7 @@ function hit(b, d, fused = false, oreWeapon = hitWeapon, oreHead = hitHead) {
       autoForge(b.ore, oreWeapon, oreHead);
     }
     if (b.monolith) val *= 4 * 1.2 ** Math.min(40, s.mono || 0) * (s.mono >= 80 ? 32 / 45 : 1);
-    if (b.frozen) val *= 3;
+    if (b.frozen) val *= (window.dzPerk&&dzPerk(9,3)) ? 4 : 3;
     if (artifact(0)) val *= 1.05;
     discover(b, val);
     credit176(val);
@@ -4473,7 +4527,7 @@ function bounceShot() {
       vx: h.vx * speed,
       vy: h.vy * speed,
       r: 4 + 0.2 * bounceLevel(3),
-      left: 3 + Math.min(60, s.weapons[7]) + bounceLevel(4),
+      left: 3 + Math.min(60, s.weapons[7]) + bounceLevel(4) + ((window.dzPerk&&dzPerk(7,3)) ? 3 : 0),
       damage,
       t: 20 + s.u[18] * 0.5,
       through: null,
@@ -4724,7 +4778,7 @@ function grenadeStats(o = 0, lv = s.weapons[13]) {
       (o ? 0.55 + s.weapons[0] * 0.12 : 1) *
       forgeDamage(13, o) *
       2.2,
-    r: Math.min(120 * AOE, (48 + lv * 5) * AOE * (1 + 0.12 * fm(5, 13, o))),
+    r: Math.min(120 * AOE, (48 + lv * 5) * AOE * (1 + 0.12 * fm(5, 13, o))) * ((window.dzPerk&&dzPerk(13,3)) ? 1.25 : 1),
   };
 }
 function grenadeBlast(x, y, b, g) {
@@ -4779,7 +4833,7 @@ function specialShot(i, d, offsets) {
     if (!first) continue;
     let [cx, cy] = center(first);
     if (i === 8) {
-      for (let b of live.filter((b) => covers(b, lane)).slice(0, 2 + Math.floor(lv / 3)))
+      for (let b of live.filter((b) => covers(b, lane)).slice(0, 2 + Math.floor(lv / 3) + ((window.dzPerk&&dzPerk(8,3)) ? 1 : 0)))
         hit(b, pwr * 1.7);
       effect(x, H, 3, "#f8e4b0", "line", x, 43);
     }
@@ -4798,7 +4852,7 @@ function specialShot(i, d, offsets) {
         wells.push({
           x: cx,
           y: cy,
-          r: Math.min(125 * AOE, (62 + lv * 4) * AOE * (1 + 0.12 * fm(5, i, o))),
+          r: Math.min(125 * AOE, (62 + lv * 4) * AOE * (1 + 0.12 * fm(5, i, o))) * ((window.dzPerk&&dzPerk(10,3)) ? 1.25 : 1),
           power: pwr,
           t: 1.5,
           tick: 0,
@@ -4809,7 +4863,7 @@ function specialShot(i, d, offsets) {
     if (i === 11) {
       for (let b of live
         .filter((b) => covers(b, lane) || covers(b, lane) + 1)
-        .slice(0, 3 + Math.floor(lv / 3))) {
+        .slice(0, 3 + Math.floor(lv / 3) + ((window.dzPerk&&dzPerk(11,3)) ? 1 : 0))) {
         b.burn = Math.max(b.burn || 0, pwr * 0.55);
         b.burnTime = 2;
         b.burnHead = o;
@@ -4940,7 +4994,7 @@ function missilePower(l = s.weapons[2]) {
 function missileStep(dt) {
   if (unlocked(2) && pilotAllows(2) && missileTimer <= 0) {
     let live = blocks.filter((b) => b.h > 0 && pos(b).y >= 35 && pos(b).y < H);
-    let n = 1 + missileLv(1);
+    let n = 1 + missileLv(1) + ((window.dzPerk&&dzPerk(2,3)) ? 1 : 0);
     if (live.length) {
       for (let i = 0; i < n && missiles.length < 120; i++) {
         let x = hardwareX((W * (i + 1)) / (n + 1), 7);
@@ -4955,7 +5009,7 @@ function missileStep(dt) {
       }
       missileTimer =
         1 /
-        (missileRate() *
+        (missileRate() * (s.mode === "solo" ? 4 : 1) *
           (1 +
             (0.1 * Array.from({ length: n }, (_, i) => fm(0, 2, i)).reduce((a, b) => a + b, 0)) /
               n));
@@ -5059,11 +5113,11 @@ function shoot() {
   }
   if (unlocked(3) && pilotAllows(3)) {
     let live = blocks.filter((b) => b.h > 0);
-    for (let j = 0; j < 2 + Math.min(4, s.weapons[3]) && live.length; j++) {
+    for (let j = 0; j < 2 + Math.min(4, s.weapons[3]) + ((window.dzPerk&&dzPerk(3,3)) ? 2 : 0) && live.length; j++) {
       let a = live.splice(Math.floor(combatRandom() * live.length), 1)[0];
       let os = multiOn() ? multiOffsets() : [0],
         o = os[Math.floor(combatRandom() * os.length)];
-      hit(a, d * 0.45, true, -97, 0);
+      hit(a, d * 0.45 * ((window.dzPerk&&dzPerk(3,2)) ? 1.25 : 1), true, -97, 0);
     }
   }
   if (beams.some((q) => q.until > clock)) beam = 0.12;
@@ -9307,8 +9361,19 @@ $("restart").onclick = function () {
   }
 };
 const v14Shoot = shoot;
+function masteryVolley() {
+  if (s.dead || fire > 0 || !headReady(-1, 0)) return;
+  const d = 3 * Math.pow(1.24, s.u[0]) * Math.pow(1.12, s.u[17]) * pm(0) * Math.pow(1.18, s.weapons[3]);
+  const live = blocks.filter((b) => b.h > 0 && pos(b).y < H);
+  for (let j = 0; j < 2 + Math.min(4, s.weapons[3]) && live.length; j++) {
+    const a = live.splice(Math.floor(combatRandom() * live.length), 1)[0];
+    hit(a, d, true, -97, 0);
+  }
+  beam = 0.12;
+}
 shoot = function () {
-  if (DZ.cur.master === 2 || DZ.cur.master === 3) return;
+  if (DZ.cur.master === 2) return;
+  if (DZ.cur.master === 3) return masteryVolley();
   v14Shoot();
 };
 const v14CSS = document.createElement("style");
@@ -43767,6 +43832,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       "hardCredits",
       "wkDepth",
       "wkId",
+      "medals",
       ...Array.from({ length: 14 }, (_, i) => "wm" + i),
     ];
     /* stats where a LOWER number is better (times) */
@@ -43842,10 +43908,16 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     const sig = (e) => JSON.stringify(e);
     function roll() {
       const id = WEEK();
+      /* baselines saved before this fix may belong to another career: start them again */
+      if (season.per !== 1) {
+        season.last = {};
+        season.per = 1;
+        write("dz-board-season", season);
+      }
       if (season.id === id) return;
       cfg.deepest = Math.max(cfg.deepest || 0, best.deepest || 0);
       store();
-      season = { id, last: season.last || {}, acc: {} };
+      season = { id, per: 1, last: season.last || {}, acc: {} };
       best = {};
       sent = {};
       write(BEST, best);
@@ -43971,11 +44043,12 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
       try {
         if (typeof ghostChallenge !== "undefined" && ghostChallenge) return;
       } catch (e) {}
+      if (window.dzMastery) cand.medals = dzMastery.code();
       if (s.mode === "solo") delete cand.deepest;
       else if (!s.dead) cand.deepest = Math.max(cand.deepest || 0, Math.floor(s.depth) || 0);
       cfg.deepest = Math.max(cfg.deepest || 0, Math.floor(s.best) || 0);
       /* lifetime numbers count only what was gained this week: compare with what this career showed last time */
-      const career = (window.DZ && DZ.cur && DZ.cur.id) || "main",
+      const career = (typeof DZ !== "undefined" && DZ.cur && DZ.cur.id) || "main",
         now = { totalCredits: Number(s.earned) || 0, totalBlocks: Math.floor(s.broken) || 0, bosses: Math.floor(s.bosses) || 0, prestiges: Math.floor(s.runs) || 0 },
         hard = Array.isArray(s.hardHistory) ? s.hardHistory : [],
         was = season.last[career] || { ...now, hard: hard.map(sig) };
@@ -44447,6 +44520,9 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
         const who = el("div", { style: "min-width:0;text-align:left" }, [
           el("div", { text: String(p.nick), style: "font:500 15px 'Chakra Petch',sans-serif;color:" + (isMe ? "#ffe08a" : "#d9fff4") + ";overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }),
         ]);
+        const m = Math.floor(Number(p.best.medals) || 0),
+          won = [["🥇", Math.floor(m / 100)], ["🥈", Math.floor(m / 10) % 10], ["🥉", m % 10]].filter((x) => x[1] > 0);
+        if (won.length) who.appendChild(el("div", { className: "dzbMedals", text: won.map((x) => x[0] + x[1]).join("  "), style: "font-size:11px;color:#ffe08a" }));
         if (sortKey === "deepest" && p.weapon) who.appendChild(el("div", { text: p.weapon, style: "font-size:11px;color:#7fa89b" }));
         row.appendChild(who);
         row.appendChild(el("div", { text: fmtStat(sortKey, p.best[sortKey]), style: "font:400 17px 'Russo One',sans-serif;color:#ffe08a" }));
@@ -46031,7 +46107,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 (function(){
   const $=(id)=>document.getElementById(id);
   const base=()=>String(window.DZ_BOARD_URL||location.origin).replace(/\/+$/,"");
-  const VER="V2.0.4";
+  const VER="V2.0.5";
   const css=document.createElement("style");
   css.textContent="#dzShot{position:fixed;inset:0;z-index:10100;background:rgba(2,6,10,.82);display:flex;align-items:center;justify-content:center;padding:16px}"+
    "#dzShot .b{width:min(360px,100%);background:#10202a;border:1px solid #e0b95a;border-radius:14px;padding:16px;color:#e8f4f8;font:500 14px/1.45 system-ui,sans-serif}"+
@@ -46231,7 +46307,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 
   /* ---- screenshot: explanation + copy of the career data ---- */
   window.dzSnapshot=function(note,withSave){
-    const out={ver:"V2.0.4",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
+    const out={ver:"V2.0.5",at:new Date().toISOString(),note:String(note||"").slice(0,1500)};
     try{out.ctx={depth:s.depth,best:s.best,expeditions:s.expeditions,dead:!!s.dead,auto:!!s.auto,saver:!!s.saver,mode:s.mode,hidden:document.hidden,screen:innerWidth+"x"+innerHeight,ua:navigator.userAgent};}catch(e){}
     if(withSave){
       try{
@@ -46695,7 +46771,7 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
 /* V1.9.1: save backup, banner popups, fixed control slots, sound default, crash reports */
 (function () {
   const $ = (id) => document.getElementById(id);
-  const VER = "V2.0.4";
+  const VER = "V2.0.5";
 
   const css = document.createElement("style");
   css.textContent =
@@ -46956,4 +47032,73 @@ setInterval(paint,800);})();</script><script>(function(){const short={'LIVE DPS'
     return base(b, ...args);
   };
 })();
-</script></body></html>
+</script><script id="dzMastery">
+(function () {
+  /* depth for bronze, silver, gold */
+  const DEPTHS = [25, 50, 100];
+  const WEAPONS = [0, 2, 3, 7, 8, 9, 10, 11, 13];
+  const GOLD = {
+    0: "one extra beam on each side", 2: "one extra missile", 3: "two extra chain jumps", 7: "three extra ricochets",
+    8: "pierces one more rock", 9: "frozen rocks pay ×4", 10: "25% wider pull", 11: "burns one more rock", 13: "25% bigger blast",
+  };
+  let best = {}, ranks = {}, seen = 0;
+  const rankOf = (d) => DEPTHS.filter((x) => d >= x).length;
+  function refresh() {
+    seen = Date.now();
+    try {
+      best = (typeof DZ !== "undefined" && DZ.profile237 && DZ.profile237(s).mastery) || {};
+    } catch (e) {}
+    ranks = {};
+    for (const w of WEAPONS) ranks[w] = rankOf(best[w] || 0);
+  }
+  const stale = () => { if (Date.now() - seen > 3000) refresh(); };
+  const inEndless = () => {
+    try {
+      return !!s.endless && !s.creative && s.mode !== "solo" && !(typeof ghostChallenge !== "undefined" && ghostChallenge);
+    } catch (e) { return false; }
+  };
+  window.dzPerk = (w, r) => {
+    if (!inEndless()) return false;
+    stale();
+    return (ranks[w] || 0) >= r;
+  };
+  window.dzMastery = {
+    weapons: WEAPONS,
+    depths: DEPTHS,
+    best: (w) => { refresh(); return best[w] || 0; },
+    rank: (w) => { stale(); return ranks[w] || 0; },
+    perk: (w, r) => (r === 1 ? "unlocked from the start" : r === 2 ? (w === 0 ? "side beams +25% damage" : "+25% damage") : GOLD[w]),
+    code: () => {
+      stale();
+      const n = [0, 0, 0, 0];
+      for (const w of WEAPONS) n[ranks[w] || 0]++;
+      return n[3] * 100 + n[2] * 10 + n[1];
+    },
+  };
+  /* say so when a medal is earned */
+  let known = null;
+  setInterval(() => {
+    try {
+      refresh();
+      if (known && s.mode === "solo")
+        for (const w of WEAPONS)
+          if (ranks[w] > (known[w] || 0)) toast(["", "Bronze", "Silver", "Gold"][ranks[w]] + " medal · " + wn[w] + " · " + window.dzMastery.perk(w, ranks[w]) + " in Endless");
+      known = { ...ranks };
+    } catch (e) {}
+  }, 3000);
+  const css = document.createElement("style");
+  css.textContent =
+    "#dzPicker{position:fixed;inset:0;z-index:2147482000;overflow-y:auto;background:#06120eF7;color:#d9fff4;font-family:'Chakra Petch',system-ui,sans-serif}" +
+    "#dzPicker .pk{max-width:640px;margin:0 auto;padding:14px 12px 40px}#dzPicker .pkHead{display:flex;justify-content:space-between;align-items:center;gap:8px}" +
+    "#dzPicker h2{margin:0;font:400 22px 'Russo One',sans-serif;letter-spacing:2px;color:#ffcf6b}#dzPicker p{font-size:13px;color:#9fe8d4}" +
+    "#dzPicker button{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid #2f8a69;background:#0d2a21;color:#d9fff4;font:400 13px 'Russo One',sans-serif;cursor:pointer}" +
+    "#dzPicker button.pkGo{border-color:#ffe08a;background:linear-gradient(#f5c65a,#c98d1d);color:#1c1300}" +
+    "#dzPicker .pkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}" +
+    "#dzPicker .pkCard{border:1px solid #1f6b52;border-radius:12px;background:#0b2019;padding:10px 12px;display:flex;flex-direction:column;gap:3px}" +
+    "#dzPicker .pkTop{display:flex;align-items:center;gap:8px}#dzPicker .pkTop svg{width:24px;height:24px;fill:none;stroke:#82f5df;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}" +
+    "#dzPicker .pkTop b{flex:1;font-size:16px}#dzPicker .pkMedal{font-size:20px}#dzPicker .pkBest{font-size:12px;color:#ffe08a}" +
+    "#dzPicker .pkPerk{font-size:11px;color:#6f8f86}#dzPicker .pkPerk.got{color:#9fe8d4}#dzPicker .pkBtns{display:flex;gap:6px;margin-top:6px}#dzPicker .pkBtns button{flex:1}";
+  document.head.appendChild(css);
+})();
+</script>
+</body></html>

@@ -226,6 +226,17 @@ try {
   check('the time-away popup only shows when an expedition was underway', !quiet.intro && !quiet.nothing && quiet.real, quiet);
   await run(`document.querySelectorAll('#dzCoach,#dzDispatch').forEach(e=>e.remove());1`);
 
+  const mine = await run(`(async()=>{const keep=DZ.cur.id;DZ.cur.id='second-career';let keys=[];for(let k=0;k<40&&!keys.includes('second-career');k++){s.dead=true;try{save()}catch(e){}await new Promise(x=>setTimeout(x,250));keys=Object.keys(JSON.parse(localStorage.getItem('dz-board-season')||'{}').last||{})}DZ.cur.id=keep;return keys})()`);
+  check('weekly totals are tracked for each career on its own', mine.includes('second-career'), mine);
+
+  /* Weapon Mastery: the picker, the medals and their Endless-only perks */
+  const picker = await run(`(()=>{DZ.masteryPicker();const cards=[...document.querySelectorAll('#dzPicker .pkCard')];const out={n:cards.length,names:cards.map(c=>c.querySelector('b').textContent),start:cards.every(c=>c.querySelector('.pkBtns button'))};document.querySelector('#dzPicker .pkBack').click();out.closed=!document.querySelector('#dzPicker');return out})()`);
+  check('the mastery picker shows all nine weapons and closes', picker.n === 9 && picker.names[0] === 'Multi-shot' && picker.start && picker.closed, picker);
+  const ranks = await run(`(()=>{const k='bab-profile-237',saved=localStorage.getItem(k);localStorage.setItem(k,JSON.stringify({trophies:{},hard:[],mastery:{0:DZ_D[2],2:DZ_D[1]}}));const keep=[s.endless,s.mode,s.creative,s.weapons[0]];s.creative=false;s.mode='classic';s.weapons[0]=3;dzMastery.best(0);s.endless=false;const off={gold:dzPerk(0,3),beams:multiOffsets().length};s.endless=true;const on={gold:dzPerk(0,3),beams:multiOffsets().length,silver:dzPerk(2,2),notGold:!dzPerk(2,3),code:dzMastery.code()};[s.endless,s.mode,s.creative,s.weapons[0]]=keep;saved===null?localStorage.removeItem(k):localStorage.setItem(k,saved);dzMastery.best(0);return{off,on}})()`.replace(/DZ_D/g, 'dzMastery.depths'));
+  check('medal perks work in Endless and nowhere else', !ranks.off.gold && ranks.on.gold && ranks.on.beams === ranks.off.beams + 2 && ranks.on.silver && ranks.on.notGold && ranks.on.code === 110, ranks);
+  const fires = await run(`(()=>{const keep=s,raf=window.requestAnimationFrame,out={};window.requestAnimationFrame=()=>0;window.dzHold=false;let t=performance.now();for(const w of dzMastery.weapons){s=fresh();s.mode='solo';s.chosen=w;s.story={seen:{},off:true};s.tut={off:true,done:{}};DZ.cur.master=w;document.querySelector('#restart').click();s.dead=false;shopOpen=false;for(let k=0;k<200&&!s.broken&&!s.dead;k++){const b=blocks.filter(x=>x.h>0).sort((a,c)=>a.r-c.r)[0];if(b){aim=b.x;const p=pos(b);targetX=(p.x+p.w/2)/W;targetY=(p.y+p.h/2)/H}held=true;t+=50;last=t-50;frame(t)}out[w]=s.broken}held=false;s=keep;window.requestAnimationFrame=raf;requestAnimationFrame(frame);return out})()`);
+  check('every mastery weapon can break rocks', Object.values(fires).every((n) => n > 0), fires);
+
   /* a second tap on Menu closes it */
   await run(`window.dzHold=false;document.querySelectorAll('#dzCoach,#dzDispatch,#dzBanner,#dzGoal').forEach(e=>e.remove());document.querySelector('#v16menu').hidden=true;document.querySelector('#menuBtn').click();1`);
   const open1 = await run(`!document.querySelector('#v16menu').hidden`);
